@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>保研政策助手 · 本地版</title>
+<style>
+:root{
+  --ink:#0f172a;--sub:#475569;--muted:#94a3b8;--line:#e6eaf0;--soft:#f6f8fb;
+  --accent:#1e3a8a;--accent2:#2563eb;--ok:#047857;--warn:#b45309;--err:#b91c1c;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,-apple-system,sans-serif;
+  background:var(--soft);color:var(--ink);line-height:1.7;-webkit-font-smoothing:antialiased;}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px;}
+
+header{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20;}
+.bar{display:flex;align-items:center;justify-content:space-between;height:58px;}
+.brand{font-weight:800;font-size:15px;display:flex;align-items:center;gap:10px;}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 4px rgba(4,120,87,.12);}
+.brand small{font-weight:400;color:var(--muted);font-size:12px;}
+.status{font-size:12px;color:var(--muted);}
+.status b{color:var(--sub);font-weight:600;}
+
+main{padding:22px 0 60px;}
+.layout{display:grid;grid-template-columns:400px 1fr;gap:20px;align-items:start;}
+@media(max-width:920px){.layout{grid-template-columns:1fr;}}
+
+.panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px;}
+.panel h2{font-size:13px;color:var(--muted);font-weight:600;letter-spacing:.08em;margin-bottom:12px;}
+
+label.field{display:block;font-size:12px;color:var(--sub);margin:12px 0 6px;font-weight:600;}
+input,select,textarea{
+  width:100%;border:1px solid var(--line);border-radius:8px;padding:9px 11px;font-size:14px;
+  font-family:inherit;color:var(--ink);background:#fff;outline:none;transition:.15s;
+}
+input:focus,select:focus,textarea:focus{border-color:var(--accent2);box-shadow:0 0 0 3px rgba(37,99,235,.1);}
+textarea{resize:vertical;min-height:88px;line-height:1.7;}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.hint{font-size:11.5px;color:var(--muted);margin-top:6px;line-height:1.6;}
+.hint a{color:var(--accent2);}
+
+.check{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12.5px;color:var(--sub);}
+.check input{width:auto;}
+
+.btn{width:100%;margin-top:16px;padding:12px;border-radius:9px;border:0;background:var(--accent);
+  color:#fff;font-size:14.5px;font-weight:700;cursor:pointer;transition:.15s;font-family:inherit;}
+.btn:hover{background:#172e6b;}
+.btn:disabled{background:#94a3b8;cursor:not-allowed;}
+.btn-ghost{background:#fff;color:var(--sub);border:1px solid var(--line);font-weight:600;}
+
+/* right */
+.answer{background:#fff;border:1px solid var(--line);border-radius:12px;min-height:240px;padding:22px;}
+.empty{color:var(--muted);font-size:14px;text-align:center;padding:60px 20px;line-height:2;}
+.empty .big{font-size:26px;display:block;margin-bottom:10px;}
+.ans-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;}
+.badge{font-size:11.5px;padding:2px 9px;border-radius:999px;border:1px solid var(--line);color:var(--sub);background:#fff;}
+.badge.llm{border-color:#bbf7d0;background:#f0fdf4;color:var(--ok);}
+.badge.ext{border-color:#fde68a;background:#fffbeb;color:var(--warn);}
+.badge.ref{background:#fee2e2;border-color:#fecaca;color:var(--err);}
+.badge-time{color:var(--muted);font-size:11.5px;}
+.ans-body{font-size:15px;line-height:1.95;white-space:pre-wrap;word-break:break-word;}
+.ans-actions{margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;}
+.mini{font-size:12px;padding:5px 12px;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--sub);cursor:pointer;}
+.mini:hover{border-color:#c7d2e3;}
+
+.cites{margin-top:22px;border-top:1px solid var(--line);padding-top:16px;}
+.cites h3{font-size:12px;color:var(--muted);letter-spacing:.08em;font-weight:600;margin-bottom:10px;}
+.cite{border:1px solid var(--line);border-radius:9px;padding:11px 13px;margin-bottom:8px;background:#fff;cursor:pointer;transition:.15s;}
+.cite:hover{border-color:#c7d2e3;background:#fcfdff;}
+.cite-top{display:flex;gap:9px;align-items:flex-start;font-size:13px;}
+.cite-n{flex:0 0 22px;height:22px;border-radius:6px;background:var(--soft);color:var(--accent);
+  font-size:11.5px;font-weight:700;display:flex;align-items:center;justify-content:center;}
+.cite-meta{flex:1;color:var(--sub);line-height:1.6;}
+.cite-meta b{color:var(--ink);font-weight:600;}
+.cite-score{font-size:11px;color:var(--muted);white-space:nowrap;}
+.cite-text{margin-top:8px;font-size:12.5px;color:var(--sub);background:var(--soft);border-radius:7px;padding:10px 12px;display:none;white-space:pre-wrap;max-height:220px;overflow:auto;}
+.cite.open .cite-text{display:block;}
+
+.err{margin-top:14px;background:#fef2f2;border:1px solid #fecaca;color:var(--err);border-radius:9px;padding:11px 13px;font-size:13px;}
+.loading{display:flex;align-items:center;gap:10px;color:var(--sub);font-size:14px;}
+.spinner{width:16px;height:16px;border:2px solid var(--line);border-top-color:var(--accent2);border-radius:50%;animation:spin .8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+footer{margin-top:26px;text-align:center;font-size:12px;color:var(--muted);line-height:1.9;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap bar">
+    <div class="brand"><span class="dot"></span>保研政策助手<small>本地版 · 语料不出本机</small></div>
+    <div class="status" id="status">正在连接本地服务…</div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="layout">
+
+    <!-- 左：提问 -->
+    <div class="panel">
+      <h2>提问</h2>
+
+      <label class="field" for="q">问题</label>
+      <textarea id="q" placeholder="例：南京农业大学食品科技学院的推免综合成绩怎么算？"></textarea>
+      <div class="hint">支持问具体条款、跨校比较、新旧政策差异。答案会给出引用段落，可点开核对原文。</div>
+
+      <div class="row">
+        <div>
+          <label class="field" for="school">学校</label>
+          <select id="school"><option value="">全部</option></select>
+        </div>
+        <div>
+          <label class="field" for="year">年份</label>
+          <select id="year"><option value="">全部</option></select>
+        </div>
+      </div>
+
+      <label class="field" for="key">DeepSeek API Key</label>
+      <input id="key" type="password" placeholder="sk-..." autocomplete="off">
+      <div class="hint">
+        只在你本机使用：提交时发给本机服务，再直连 DeepSeek，不经过任何第三方。
+        没有 key 也能用，会自动降级成「原文片段」模式。申请地址：<a href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener">platform.deepseek.com</a>
+      </div>
+      <div class="check">
+        <input type="checkbox" id="remember">
+        <label for="remember">记住 key（存在这台电脑的浏览器里）</label>
+      </div>
+
+      <button class="btn" id="askBtn">提问</button>
+      <button class="btn btn-ghost" id="clearBtn" style="margin-top:8px;">清空结果</button>
+    </div>
+
+    <!-- 右：答案 -->
+    <div class="answer" id="answer">
+      <div class="empty">
+        <span class="big">⌘</span>
+        输入问题，回车即可提问<br>
+        <span style="font-size:12.5px;">Ctrl + Enter 提交</span>
+      </div>
+    </div>
+
+  </div>
+
+  <footer>
+    数据来源：本机政策库 · 答案基于原文生成，涉及具体政策请以院校官方公告为准
+  </footer>
+</main>
+
+<script>
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var askBtn = $('askBtn'), qEl = $('q'), keyEl = $('key'), remEl = $('remember');
+  var schoolEl = $('school'), yearEl = $('year'), answerEl = $('answer'), statusEl = $('status');
+  var lastAnswer = '';
+  var apiBase = location.origin;
+
+  // 恢复记住的 key
+  try {
+    var saved = localStorage.getItem('ds_key');
+    if (saved) { keyEl.value = saved; remEl.checked = true; }
+  } catch(e) {}
+
+  function setStatus(t){ statusEl.innerHTML = t; }
+
+  // 拉元信息
+  fetch(apiBase + '/api/meta').then(function(r){ return r.json(); }).then(function(m){
+    (m.schools||[]).forEach(function(s){
+      var o = document.createElement('option'); o.value = s; o.textContent = s; schoolEl.appendChild(o);
+    });
+    (m.years||[]).forEach(function(y){
+      var o = document.createElement('option'); o.value = y; o.textContent = y; yearEl.appendChild(o);
+    });
+    setStatus('已连接 · <b>' + (m.chunks||0).toLocaleString() + '</b> 个片段 · <b>' + (m.files||0) + '</b> 份文件');
+  }).catch(function(){
+    setStatus('<span style="color:var(--err)">本地服务未启动，请先运行 python serve.py</span>');
+  });
+
+  function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];
+  }); }
+
+  function render(data){
+    var h = '';
+    var modeBadge = data.mode === 'llm'
+      ? '<span class="badge llm">大模型生成</span>'
+      : '<span class="badge ext">原文片段模式</span>';
+    var refBadge = data.refused ? '<span class="badge ref">未找到依据</span>' : '';
+    h += '<div class="ans-head">' + modeBadge + refBadge +
+         '<span class="badge-time">' + (data.elapsed_ms||0) + ' ms · 命中 ' + (data.citations?data.citations.length:0) + ' 段</span></div>';
+    h += '<div class="ans-body">' + esc(data.answer) + '</div>';
+    h += '<div class="ans-actions"><button class="mini" id="copyBtn">复制答案</button></div>';
+
+    if (data.citations && data.citations.length) {
+      h += '<div class="cites"><h3>引用来源（点击展开原文）</h3>';
+      data.citations.forEach(function(c){
+        var where = [c.school, c.college].filter(Boolean).join(' · ');
+        h += '<div class="cite" data-idx="'+c.n+'">' +
+               '<div class="cite-top">' +
+                 '<span class="cite-n">'+c.n+'</span>' +
+                 '<span class="cite-meta"><b>'+esc(c.title||c.source||'')+'</b>' +
+                   (where ? '<br>'+esc(where) : '') +
+                   (c.section ? ' · '+esc(c.section) : '') +
+                   (c.page ? ' · '+esc(c.page) : '') +
+                 '</span>' +
+                 '<span class="cite-score">'+(c.score!=null?Number(c.score).toFixed(2):'')+'</span>' +
+               '</div>' +
+               '<div class="cite-text">'+esc(c.text||'')+'</div>' +
+             '</div>';
+      });
+      h += '</div>';
+    }
+    answerEl.innerHTML = h;
+
+    document.querySelectorAll('.cite').forEach(function(el){
+      el.addEventListener('click', function(){ el.classList.toggle('open'); });
+    });
+    var cb = document.getElementById('copyBtn');
+    if (cb) cb.addEventListener('click', function(){
+      navigator.clipboard.writeText(lastAnswer).then(function(){
+        cb.textContent = '已复制'; setTimeout(function(){ cb.textContent = '复制答案'; }, 1500);
+      });
+    });
+  }
+
+  function ask(){
+    var q = qEl.value.trim();
+    if (!q) { qEl.focus(); return; }
+    var key = keyEl.value.trim();
+    if (remEl.checked) { try{ localStorage.setItem('ds_key', key); }catch(e){} }
+    else { try{ localStorage.removeItem('ds_key'); }catch(e){} }
+
+    askBtn.disabled = true;
+    answerEl.innerHTML = '<div class="loading"><span class="spinner"></span>检索中…</div>';
+
+    var t0 = Date.now();
+    fetch(apiBase + '/api/ask', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({
+        question: q, key: key,
+        school: schoolEl.value || null,
+        year: yearEl.value || null,
+        top_k: 6
+      })
+    }).then(function(r){ return r.json().then(function(j){ return {ok:r.ok, body:j}; }); })
+      .then(function(res){
+        if (!res.ok) throw new Error(res.body && res.body.error ? res.body.error : '请求失败');
+        lastAnswer = res.body.answer || '';
+        render(res.body);
+      })
+      .catch(function(err){
+        answerEl.innerHTML = '<div class="err">' + esc(err.message || String(err)) + '</div>';
+      })
+      .then(function(){
+        askBtn.disabled = false;
+      });
+  }
+
+  askBtn.addEventListener('click', ask);
+  qEl.addEventListener('keydown', function(e){
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); ask(); }
+    else if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask(); }
+  });
+  $('clearBtn').addEventListener('click', function(){
+    answerEl.innerHTML = '<div class="empty"><span class="big">⌘</span>输入问题，回车即可提问</div>';
+    lastAnswer = '';
+  });
+})();
+</script>
+</body>
+</html>

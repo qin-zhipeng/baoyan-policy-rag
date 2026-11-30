@@ -7,6 +7,7 @@
 - [项目简介](#项目简介)
 - [架构](#架构)
 - [快速开始](#快速开始)
+- [本地版](#本地版)
 - [配置](#配置)
 - [真实语料实测](#真实语料实测)
 - [评测结果](#评测结果)
@@ -84,6 +85,24 @@ $env:BAOYAN_CORPUS_DIR = "D:\path\to\your\corpus"
 答案：
 在现有语料中没有找到与“火星基地的招生名额是多少？”直接相关的依据。
 ```
+
+## 本地版
+
+本地版使用 Python 标准库启动 Web 服务，默认只监听 `127.0.0.1:8765`：
+
+```powershell
+.\.venv\Scripts\python.exe serve.py
+```
+
+启动后打开 `http://127.0.0.1:8765/`。可以通过 `--port` 换端口，通过 `--index` 指定已构建的索引目录：
+
+```powershell
+.\.venv\Scripts\python.exe serve.py --port 8765 --index .\index
+```
+
+前端会把问题、可选的 DeepSeek Key、学校和年份筛选发送给本机服务。服务只把请求体中的 Key 用于当次 DeepSeek 调用，不读取环境变量，不写日志，也不落盘；没有 Key 或模型调用失败时，自动返回“原文片段模式”的抽取式答案。索引和语料只在本机读取，使用 DeepSeek 时问题与命中片段会发送到 DeepSeek API，不经过第三方中转。
+
+接口为 `GET /api/meta` 和 `POST /api/ask`；请求体上限为 1MB。服务不会绑定 `0.0.0.0`。
 
 ## 配置
 
@@ -226,9 +245,11 @@ baoyan-policy-rag/
 ├── reports/
 ├── tests/test_smoke.py
 ├── tools/verify.py
+├── web/index.html
 ├── ask.py
 ├── eval.py
 ├── ingest.py
+├── serve.py
 ├── requirements.txt
 ├── Makefile
 ├── LICENSE

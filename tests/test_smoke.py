@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+import json
 import shutil
+import threading
 from pathlib import Path
+from urllib.request import Request, urlopen
 
 import pytest
 
@@ -13,6 +16,7 @@ from baoyan_rag.index_store import build_index, file_sha256
 from baoyan_rag.models import ParsedDocument, RetrievalHit, Section
 from baoyan_rag.parsing import parse_file
 from baoyan_rag.retrieval import Retriever, citation_locator
+from serve import create_server
 
 
 @pytest.fixture()
@@ -26,6 +30,27 @@ def synthetic_index(tmp_path: Path) -> tuple[Retriever, dict]:
     settings.embeddings_enabled = False
     report = build_index(settings, force=True, build_embeddings=False)
     return Retriever.load(settings.index_dir), report
+
+
+@pytest.fixture()
+def web_server(tmp_path: Path):
+    corpus = tmp_path / "web-corpus"
+    corpus.mkdir()
+    examples = PROJECT_ROOT / "examples"
+    for name in ("policy_a.md", "policy_b.docx", "policy_c.pdf"):
+        shutil.copy2(examples / name, corpus / name)
+    settings = Settings.from_env(corpus_dir=corpus, index_dir=tmp_path / "web-index")
+    build_index(settings, force=True, build_embeddings=False)
+
+    server = create_server(settings.index_dir, port=0)
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    try:
+        yield f"http://127.0.0.1:{server.server_port}"
+    finally:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=2)
 
 
 def test_ingest_parses_all_three_synthetic_formats(
@@ -176,4 +201,39 @@ def test_answer_keypoint_coverage_requires_each_expected_fact() -> None:
     )
     assert _keypoint_coverage(item, "权重分别为 0.65 和 0.35。") == pytest.approx(2 / 3)
     assert _keypoint_coverage(item, "权重为 0.65、0.35 和 80%。") == 1.0
+
+
+def test_local_web_meta_returns_index_summary(web_server: str) -> None:
+    with urlopen(f"{web_server}/api/meta", timeout=5) as response:
+        assert response.status == 200
+        payload = json.loads(response.read().decode("utf-8"))
+    assert payload["chunks"] >= 3
+    assert payload["files"] == 3
+    assert "云岭大学" in payload["schools"]
+    assert "2027" in payload["years"]
+
+
+def test_local_web_ask_without_key_uses_extractive_mode(web_server: str) -> None:
+    request = Request(
+        f"{web_server}/api/ask",
+        data=json.dumps(
+            {
+                "question": "云岭大学英语六级和绩点要求是什么？",
+                "key": "",
+                "school": None,
+                "year": None,
+                "top_k": 6,
+            },
+            ensure_ascii=False,
+        ).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    with urlopen(request, timeout=10) as response:
+        assert response.status == 200
+        payload = json.loads(response.read().decode("utf-8"))
+    assert payload["mode"] == "extractive"
+    assert payload["answer"].startswith("原文片段模式：")
+    assert payload["refused"] is False
+    assert payload["citations"]
 

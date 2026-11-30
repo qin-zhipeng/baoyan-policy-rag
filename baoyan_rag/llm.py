@@ -32,20 +32,23 @@ def chat_completion(
 ) -> str:
     if not settings.llm_api_key:
         raise LLMError("No LLM API key configured")
-    response = requests.post(
-        _endpoint(settings.llm_base_url, "/chat/completions"),
-        headers={
-            "Authorization": f"Bearer {settings.llm_api_key}",
-            "Content-Type": "application/json",
-        },
-        json={
-            "model": settings.llm_model,
-            "messages": messages,
-            "temperature": temperature,
-            "max_tokens": max_tokens,
-        },
-        timeout=timeout,
-    )
+    try:
+        response = requests.post(
+            _endpoint(settings.llm_base_url, "/chat/completions"),
+            headers={
+                "Authorization": f"Bearer {settings.llm_api_key}",
+                "Content-Type": "application/json",
+            },
+            json={
+                "model": settings.llm_model,
+                "messages": messages,
+                "temperature": temperature,
+                "max_tokens": max_tokens,
+            },
+            timeout=timeout,
+        )
+    except requests.RequestException as exc:
+        raise LLMError(f"LLM request failed: {type(exc).__name__}") from exc
     if response.status_code >= 400:
         raise LLMError(f"LLM HTTP {response.status_code}: {response.text[:500]}")
     try:
