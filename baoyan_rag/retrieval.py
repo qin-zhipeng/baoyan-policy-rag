@@ -11,7 +11,7 @@ from .models import ChildChunk, RetrievalHit
 from .text import extract_years, tokenize
 
 
-_SCHOOL_RE = re.compile(r"[\u4e00-\u9fff]{2,18}(?:大学|学院|学校|研究院)")
+_SCHOOL_RE = re.compile(r"[\u4e00-\u9fff]{2,18}(?:大学|学校)")
 _SCHOOL_ALIASES = {
     "南农": "南京农业大学",
     "川农": "四川农业大学",
@@ -22,9 +22,82 @@ _SCHOOL_ALIASES = {
     "法大": "中国政法大学",
     "中国政法": "中国政法大学",
     "上理": "上海理工大学",
+    "西交": "西南交通大学",
+    "西工大": "西北工业大学",
+    "东林": "东北林业大学",
+    "东北林大": "东北林业大学",
 }
+_REGION_ALIASES = {
+    "四川": "川",
+}
+_SCHOOL_FIELD_ALIASES = (
+    ("林业", "林"),
+    ("农业", "农"),
+    ("工业", "工"),
+    ("交通", "交"),
+    ("师范", "师"),
+    ("理工", "理"),
+    ("财经", "财"),
+    ("医科", "医"),
+    ("政法", "法"),
+    ("外国语", "外"),
+    ("电子科技", "电"),
+    ("石油", "油"),
+    ("地质", "地"),
+    ("矿业", "矿"),
+    ("海洋", "海"),
+    ("民族", "民"),
+)
+_QUESTION_PREFIXES = (
+    "请帮我查",
+    "帮我查",
+    "我想了解",
+    "我想问",
+    "想知道",
+    "想了解",
+    "查一下",
+    "请问",
+    "关于",
+    "了解",
+)
 _COLLEGE_SUFFIX_RE = re.compile(r"(?:大学|学院|学校|研究院|研究所|学系|系)$")
 _COLLEGE_NOISE_RE = re.compile(r"(?:科学|技术|工程)")
+
+
+def _school_alias_candidates(value: str) -> set[str]:
+    aliases = {value}
+    if not value.endswith("大学"):
+        return aliases
+    core = value[:-2]
+    if len(core) < 2:
+        return aliases
+    aliases.add(f"{core}大")
+    if len(core) == 2:
+        aliases.add(f"{_REGION_ALIASES.get(core, core[0])}大")
+    for field, short in _SCHOOL_FIELD_ALIASES:
+        if not core.endswith(field):
+            continue
+        prefix = core[: -len(field)]
+        if len(prefix) < 2:
+            continue
+        region = _REGION_ALIASES.get(prefix, prefix[0])
+        aliases.update(
+            {
+                f"{prefix}{short}",
+                f"{prefix}{short}大",
+                f"{region}{short}",
+                f"{region}{short}大",
+            }
+        )
+    return aliases
+
+
+def _clean_school_mention(value: str) -> str:
+    value = value.strip()
+    for prefix in _QUESTION_PREFIXES:
+        if value.startswith(prefix):
+            return value[len(prefix) :]
+    return value
 
 
 def _college_core(value: str) -> str:
@@ -43,6 +116,11 @@ class Retriever:
         self.bm25 = bm25
         self.embeddings = embeddings
         self.schools = sorted({chunk.school for chunk in chunks if chunk.school}, key=len, reverse=True)
+        self._known_schools = set(self.schools)
+        self._school_alias_map = dict(_SCHOOL_ALIASES)
+        for school in self.schools:
+            for alias in _school_alias_candidates(school):
+                self._school_alias_map.setdefault(alias, school)
         self.colleges = sorted(
             {chunk.college for chunk in chunks if chunk.college not in {"", "校级", "各院系所"}},
             key=len,
@@ -72,15 +150,40 @@ class Retriever:
                 embeddings = None
         return cls(chunks, bm25, embeddings)
 
-    def _school_hits(self, query: str) -> list[str]:
-        explicit = set(_SCHOOL_RE.findall(query))
-        explicit.update(school for school in self.schools if school and school in query)
-        explicit.update(
-            school
-            for alias, school in _SCHOOL_ALIASES.items()
-            if alias in query and school in self.schools
+    def recognize_schools(self, query: str) -> tuple[list[str], list[str]]:
+        known = {school for school in self.schools if school and school in query}
+        unknown: set[str] = set()
+        for alias, school in self._school_alias_map.items():
+            if alias and alias in query:
+                if school in self._known_schools:
+                    known.add(school)
+                else:
+                    unknown.add(school)
+        for value in _SCHOOL_RE.findall(query):
+            candidate = _clean_school_mention(value)
+            if not candidate:
+                continue
+            if any(
+                candidate == school or candidate in school or school in candidate
+                for school in self.schools
+            ):
+                continue
+            unknown.add(candidate)
+        return (
+            sorted(known, key=len, reverse=True),
+            sorted(unknown, key=len, reverse=True),
         )
-        return sorted(explicit, key=len, reverse=True)
+
+    def resolve_school(self, value: str) -> str | None:
+        value = value.strip()
+        if value in self._known_schools:
+            return value
+        target = self._school_alias_map.get(value)
+        return target if target in self._known_schools else None
+
+    def _school_hits(self, query: str) -> list[str]:
+        known, _ = self.recognize_schools(query)
+        return known
 
     def _college_hits(self, query: str) -> list[str]:
         result = []

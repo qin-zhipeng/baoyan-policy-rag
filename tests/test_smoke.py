@@ -15,7 +15,7 @@ from baoyan_rag.generation import answer_question, format_answer
 from baoyan_rag.index_store import build_index, file_sha256
 from baoyan_rag.models import ParsedDocument, RetrievalHit, Section
 from baoyan_rag.parsing import parse_file
-from baoyan_rag.retrieval import Retriever, citation_locator
+from baoyan_rag.retrieval import Retriever, _school_alias_candidates, citation_locator
 from serve import create_server
 
 
@@ -72,6 +72,14 @@ def test_bm25_plus_heuristic_retrieval(synthetic_index: tuple[Retriever, dict]) 
     assert hits
     assert hits[0].chunk.source.endswith("policy_b.docx")
     assert any("425" in hit.chunk.text and "3.20" in hit.chunk.text for hit in hits)
+
+
+def test_school_alias_generation_does_not_expand_city_to_bare_name() -> None:
+    nanjing_aliases = _school_alias_candidates("南京大学")
+    nannong_aliases = _school_alias_candidates("南京农业大学")
+
+    assert "南京" not in nanjing_aliases
+    assert {"南农", "南农大"} <= nannong_aliases
 
 
 def test_offline_answer_has_citation_and_table_text(
@@ -236,4 +244,53 @@ def test_local_web_ask_without_key_uses_extractive_mode(web_server: str) -> None
     assert payload["answer"].startswith("原文片段模式：")
     assert payload["refused"] is False
     assert payload["citations"]
+
+
+def test_local_web_ask_refuses_school_missing_from_index(web_server: str) -> None:
+    request = Request(
+        f"{web_server}/api/ask",
+        data=json.dumps(
+            {
+                "question": "东北林业大学的加分政策是什么？",
+                "key": "",
+                "school": None,
+                "year": None,
+                "top_k": 6,
+            },
+            ensure_ascii=False,
+        ).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    with urlopen(request, timeout=10) as response:
+        assert response.status == 200
+        payload = json.loads(response.read().decode("utf-8"))
+    assert payload["refused"] is True
+    assert "当前语料未收录东北林业大学" in payload["answer"]
+    assert "库内共 3 所院校" in payload["answer"]
+    assert payload["citations"] == []
+
+
+def test_local_web_ask_hard_filters_recognized_school(web_server: str) -> None:
+    request = Request(
+        f"{web_server}/api/ask",
+        data=json.dumps(
+            {
+                "question": "云岭大学英语六级和绩点要求是什么？",
+                "key": "",
+                "school": None,
+                "year": None,
+                "top_k": 6,
+            },
+            ensure_ascii=False,
+        ).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    with urlopen(request, timeout=10) as response:
+        assert response.status == 200
+        payload = json.loads(response.read().decode("utf-8"))
+    assert payload["refused"] is False
+    assert payload["citations"]
+    assert {citation["school"] for citation in payload["citations"]} == {"云岭大学"}
 

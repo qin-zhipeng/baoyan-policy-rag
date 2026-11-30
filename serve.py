@@ -126,6 +126,41 @@ def _is_refusal(answer: str) -> bool:
     )
 
 
+def _school_refusal_result(
+    question: str,
+    school: str,
+    school_count: int,
+) -> AnswerResult:
+    return AnswerResult(
+        question=question,
+        answer=(
+            f"当前语料未收录{school}（库内共 {school_count} 所院校），"
+            "无法回答该校政策；如需，请补充该校文件后重新入库。"
+        ),
+        hits=[],
+        mode="extractive",
+    )
+
+
+def _resolve_school_scope(
+    retriever: Retriever,
+    question: str,
+    requested_school: str | None,
+) -> tuple[str | None, str | None]:
+    if requested_school:
+        resolved = retriever.resolve_school(requested_school)
+        if resolved is None:
+            return None, requested_school
+        return resolved, None
+
+    known, unknown = retriever.recognize_schools(question)
+    if unknown:
+        return None, unknown[0]
+    if len(known) == 1:
+        return known[0], None
+    return None, None
+
+
 def _citation_payload(hit: RetrievalHit, number: int) -> dict[str, Any]:
     chunk = hit.chunk
     page = ""
@@ -260,21 +295,39 @@ class AppRequestHandler(BaseHTTPRequestHandler):
             top_k = self._top_k(payload.get("top_k", 6))
             min_score = self._min_score(payload.get("min_score", 0.0))
 
-            filtered_retriever = FilteredRetriever(
+            scoped_school, missing_school = _resolve_school_scope(
                 self.server.retriever,
-                school=school,
-                year=year,
-            )
-            settings = _request_settings(self.server.index_dir, key)
-            result = answer_question(
                 question,
-                filtered_retriever,  # type: ignore[arg-type]
-                settings,
-                top_k=top_k,
-                min_score=min_score,
-                use_llm=bool(key),
-                rerank=False,
+                school,
             )
+            if missing_school:
+                result = _school_refusal_result(
+                    question,
+                    missing_school,
+                    len(self.server.retriever.schools),
+                )
+            else:
+                filtered_retriever = FilteredRetriever(
+                    self.server.retriever,
+                    school=scoped_school,
+                    year=year,
+                )
+                settings = _request_settings(self.server.index_dir, key)
+                result = answer_question(
+                    question,
+                    filtered_retriever,  # type: ignore[arg-type]
+                    settings,
+                    top_k=top_k,
+                    min_score=min_score,
+                    use_llm=bool(key),
+                    rerank=False,
+                )
+                if scoped_school and not result.hits:
+                    result = _school_refusal_result(
+                        question,
+                        scoped_school,
+                        len(self.server.retriever.schools),
+                    )
             elapsed_ms = round((time.perf_counter() - started) * 1000)
             self._send_json(HTTPStatus.OK, _answer_payload(result, elapsed_ms))
         except RequestError as exc:
