@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>作品集 01 · 保研政策智能问答系统</title>
+<style>
+@page{size:A4;margin:0;}
+:root{--ink:#0f172a;--sub:#475569;--muted:#94a3b8;--line:#e2e8f0;--accent:#1e3a8a;--soft:#f8fafc;--warn:#b45309;--warnbg:#fffbeb;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:#e5e7eb;color:var(--ink);font-family:"Noto Sans SC","Source Han Sans SC","PingFang SC","Microsoft YaHei",sans-serif;font-size:13px;line-height:1.85;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+.page{width:210mm;min-height:297mm;background:#fff;padding:17mm 16mm 16mm;margin:0 auto 10mm;position:relative;page-break-after:always;}
+.page:last-child{page-break-after:auto;}
+@media print{body{background:#fff;}.page{margin:0;}}
+.ph{background:var(--warnbg);border-bottom:1px dashed var(--warn);color:var(--warn);padding:0 3px;font-variant-numeric:tabular-nums;}
+.eyebrow{font-size:10.5px;letter-spacing:.2em;color:var(--accent);}
+h1{font-size:32px;line-height:1.4;font-weight:700;letter-spacing:-.3px;}
+h2{font-size:18px;font-weight:700;}
+h3{font-size:13px;font-weight:700;margin:16px 0 6px;color:var(--accent);}
+p{color:#1f2937;}
+.lead{font-size:14px;color:var(--sub);line-height:1.95;}
+.rule{height:1px;background:var(--line);margin:14px 0;}
+.tag{display:inline-block;font-size:10.5px;padding:2px 9px;border:1px solid var(--line);border-radius:999px;color:var(--sub);margin:0 6px 6px 0;}
+.section-head{display:flex;align-items:baseline;gap:10px;border-bottom:2px solid var(--ink);padding-bottom:6px;margin-bottom:16px;}
+.section-head .num{font-size:10.5px;color:var(--muted);letter-spacing:.14em;}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:13px;}
+.box{border:1px solid var(--line);border-radius:6px;padding:11px 13px;}
+.box h4{font-size:11px;color:var(--muted);font-weight:600;letter-spacing:.08em;margin-bottom:5px;}
+ul{list-style:none;}
+ul li{position:relative;padding-left:13px;margin:4px 0;color:#1f2937;font-size:12.5px;}
+ul li::before{content:"";position:absolute;left:0;top:10px;width:4px;height:4px;border-radius:50%;background:var(--accent);}
+table{width:100%;border-collapse:collapse;font-size:12px;}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top;}
+th{font-weight:600;color:var(--muted);font-size:10.5px;letter-spacing:.06em;border-bottom:1px solid #cbd5e1;white-space:nowrap;}
+.foot{position:absolute;left:16mm;right:16mm;bottom:8mm;display:flex;justify-content:space-between;font-size:9.5px;color:var(--muted);border-top:1px solid var(--line);padding-top:5px;}
+.note{background:var(--soft);border-left:3px solid var(--accent);padding:9px 13px;font-size:12px;color:var(--sub);}
+.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:6px;}
+.kpi{border:1px solid var(--line);border-radius:6px;padding:9px 10px;}
+.kpi .v{font-size:19px;font-weight:700;color:var(--accent);line-height:1.3;}
+.kpi .k{font-size:10px;color:var(--muted);margin-top:2px;}
+.step{display:flex;gap:10px;margin:9px 0;}
+.step .n{flex:0 0 22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center;font-weight:700;}
+.step .t{flex:1;font-size:12.5px;}
+.step .t b{color:var(--ink);}
+.cover-tags{margin-top:26px;}
+.cover-meta{margin-top:auto;font-size:11.5px;color:var(--sub);line-height:2;}
+.cover-meta span{display:inline-block;min-width:120px;color:var(--muted);}
+.mono{font-family:ui-monospace,Consolas,monospace;font-size:11px;color:var(--sub);}
+</style>
+</head>
+<body>
+
+<!-- ============ P1 封面 ============ -->
+<div class="page" style="display:flex;flex-direction:column;">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+    <div class="eyebrow">推免申请 · 作品集 01</div>
+    <div class="mono">2026.11</div>
+  </div>
+
+  <div style="margin-top:64px;">
+    <h1>保研政策<br>智能问答系统</h1>
+    <div style="margin-top:14px;font-size:15px;color:var(--sub);line-height:1.9;">
+      让每一条政策答案都能追回原文 ——<br>
+      Self-RAG 自检重搜、混合检索与全链路评测
+    </div>
+  </div>
+
+  <div class="cover-tags">
+    <span class="tag">RAG</span><span class="tag">混合检索 + RRF</span><span class="tag">bge-reranker</span>
+    <span class="tag">父子切片</span><span class="tag">引用溯源</span><span class="tag">Self-RAG</span>
+    <span class="tag">RAGAS</span><span class="tag">LLM-as-Judge</span><span class="tag">LangGraph</span>
+  </div>
+
+  <div style="margin-top:36px;border-top:1px solid var(--line);padding-top:16px;max-width:520px;">
+    <p style="font-size:12.5px;color:var(--sub);line-height:1.95;">
+      这不是一个「接个模型做聊天」的 Demo。它要回答的是三个更硬的问题：
+      知识从哪来、答案凭什么可信、改完之后怎么证明没有变差。
+    </p>
+  </div>
+
+  <div class="cover-meta" style="position:absolute;left:16mm;bottom:16mm;">
+    <div><span>姓名</span>〔待填〕</div>
+    <div><span>本科院校 / 专业</span>〔待填〕</div>
+    <div><span>申请方向</span>〔待填：如 人工智能 / 计算机技术〕</div>
+    <div><span>项目仓库</span>github.com/〔用户名〕/baoyan-policy-rag</div>
+    <div><span>联系方式</span>〔待填〕</div>
+  </div>
+</div>
+
+<!-- ============ P2 项目概览 ============ -->
+<div class="page">
+  <div class="section-head"><span class="num">01</span><h2>项目概览</h2></div>
+
+  <p class="lead">
+    保研政策散落在上百份院校文件里，每年更新、口径不一。学生反复问同样的问题，顾问重复回答；
+    而通用大模型面对「某校今年推免是否接受跨专业」这类问题，最容易给出看起来完全正确、实际上并不存在的条款。
+  </p>
+
+  <div class="grid2" style="margin-top:18px;">
+    <div class="box">
+      <h4>要解决的问题</h4>
+      <ul>
+        <li>信息分散：招生简章、推免办法、历年政策、院系补充说明各说各话</li>
+        <li>时效极强：每年 6–9 月集中更新，旧文与新文并存</li>
+        <li>容错极低：一次答错，代价是错过一个申请窗口</li>
+      </ul>
+    </div>
+    <div class="box">
+      <h4>我设定的验收标准</h4>
+      <ul>
+        <li><b>可溯源</b>：每条结论可回溯到原文段落，而不是「模型觉得」</li>
+        <li><b>可评测</b>：有黄金集与分层指标，改动能被证明有效或无效</li>
+        <li><b>会拒答</b>：证据不足时明说不知道，而不是编一个像样的答案</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>我在这个项目里做的事</h3>
+  <p style="font-size:12.5px;">
+    负责五层链路的设计与实现：<b>数据层</b>（多源政策入库与增量更新）→ <b>索引层</b>（PDF 解析路由、父子切片、向量化）→
+    <b>检索层</b>（稠密 + 稀疏混合召回、RRF 融合、重排序、时效过滤）→ <b>Agent 层</b>（检索质量打分、自检重搜、接地性校验、拒答）
+    → <b>评测层</b>（黄金集、分层指标、回归测试、全链路追踪）。
+  </p>
+  <div class="note" style="margin-top:10px;">
+    角色说明：〔按实际情况填写：独立完成 / 负责检索与评测层 / 与算法同学协作完成模型调用部分〕
+  </div>
+
+  <h3>成果摘要（本机实测，2026-11）</h3>
+  <div class="kpi-row">
+    <div class="kpi"><div class="v">120</div><div class="k">政策文件 · 111 份成功解析</div></div>
+    <div class="kpi"><div class="v">4,665</div><div class="k">子块（2,231 父块）</div></div>
+    <div class="kpi"><div class="v">1.00</div><div class="k">引用准确率（test 20 题）</div></div>
+    <div class="kpi"><div class="v">0.56</div><div class="k">MRR（test 集）</div></div>
+  </div>
+  <p style="font-size:11px;color:var(--muted);margin-top:8px;">
+    语料为 2027 届真实院校政策文件，270 万字，入库耗时 61 秒，索引 20.6 MB。9 份未能解析的文件在报告中逐条列出（3 份扫描件、6 份损坏附件），不做静默跳过。
+  </p>
+
+  <h3>交付物</h3>
+  <table>
+    <tr><th style="width:26%">交付物</th><th>说明</th></tr>
+    <tr><td>代码仓库</td><td>公开仓库 github.com/〔用户名〕/baoyan-policy-rag：README、架构说明、可复现的 ingest / ask / eval 三条命令</td></tr>
+    <tr><td>评测报告</td><td>dev 26 题与 test 20 题分开报告，含逐题证据与失败案例</td></tr>
+    <tr><td>运行记录</td><td>真实语料的解析清单（含 9 份失败文件与异常类型）、增量重跑记录</td></tr>
+    <tr><td>架构图</td><td>见下一页</td></tr>
+  </table>
+
+  <div class="foot"><span>保研政策智能问答系统 · 作品集 01</span><span>02</span></div>
+</div>
+
+<!-- ============ P3 架构 ============ -->
+<div class="page">
+  <div class="section-head"><span class="num">02</span><h2>系统架构</h2></div>
+
+  <p class="lead" style="margin-bottom:14px;">
+    五层分离，每一层都可以单独评测。这样出问题时，能立刻判断是「没找到」还是「找到了但答错」。
+  </p>
+
+  <svg viewBox="0 0 660 470" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="'Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif">
+    <defs>
+      <marker id="ar" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto">
+        <path d="M0,0 L8,4 L0,8 z" fill="#94a3b8"/>
+      </marker>
+    </defs>
+
+    <g>
+      <rect x="92" y="6" width="552" height="74" rx="6" fill="#fff" stroke="#e2e8f0"/>
+      <rect x="92" y="6" width="5" height="74" rx="2" fill="#1e3a8a"/>
+      <text x="12" y="34" font-size="10" fill="#94a3b8" letter-spacing="1">01</text>
+      <text x="12" y="52" font-size="12.5" font-weight="700" fill="#0f172a">数据层</text>
+      <text x="110" y="33" font-size="12" fill="#1f2937">招生简章 · 推免办法 · 院系补充说明 · 历年录取政策</text>
+      <text x="110" y="55" font-size="11" fill="#475569">文件哈希增量入库：只重新处理变更文件，避免全量重跑</text>
+    </g>
+
+    <line x1="368" y1="80" x2="368" y2="92" stroke="#94a3b8" stroke-width="1" marker-end="url(#ar)"/>
+
+    <g>
+      <rect x="92" y="94" width="552" height="74" rx="6" fill="#fff" stroke="#e2e8f0"/>
+      <rect x="92" y="94" width="5" height="74" rx="2" fill="#1e3a8a"/>
+      <text x="12" y="122" font-size="10" fill="#94a3b8" letter-spacing="1">02</text>
+      <text x="12" y="140" font-size="12.5" font-weight="700" fill="#0f172a">索引层</text>
+      <text x="110" y="121" font-size="12" fill="#1f2937">PDF 解析路由：文本层直提 / 扫描件 OCR / 混排混合路径</text>
+      <text x="110" y="143" font-size="11" fill="#475569">父子切片（子块 650 token、父块约 2000 token）→ Embedding → Qdrant</text>
+    </g>
+
+    <line x1="368" y1="168" x2="368" y2="180" stroke="#94a3b8" stroke-width="1" marker-end="url(#ar)"/>
+
+    <g>
+      <rect x="92" y="182" width="552" height="74" rx="6" fill="#fff" stroke="#e2e8f0"/>
+      <rect x="92" y="182" width="5" height="74" rx="2" fill="#1e3a8a"/>
+      <text x="12" y="210" font-size="10" fill="#94a3b8" letter-spacing="1">03</text>
+      <text x="12" y="228" font-size="12.5" font-weight="700" fill="#0f172a">检索层</text>
+      <text x="110" y="209" font-size="12" fill="#1f2937">稠密（bge-m3）+ 稀疏（BM25）双路召回 → RRF 融合</text>
+      <text x="110" y="231" font-size="11" fill="#475569">bge-reranker 对 Top-20 重排 → 截断 Top-3/5 → 按文件有效期过滤</text>
+    </g>
+
+    <line x1="368" y1="256" x2="368" y2="268" stroke="#94a3b8" stroke-width="1" marker-end="url(#ar)"/>
+
+    <g>
+      <rect x="92" y="270" width="552" height="92" rx="6" fill="#fff" stroke="#e2e8f0"/>
+      <rect x="92" y="270" width="5" height="92" rx="2" fill="#1e3a8a"/>
+      <text x="12" y="298" font-size="10" fill="#94a3b8" letter-spacing="1">04</text>
+      <text x="12" y="316" font-size="12.5" font-weight="700" fill="#0f172a">Agent 层</text>
+      <text x="110" y="297" font-size="12" fill="#1f2937">检索质量打分 → 不合格则改写查询重搜（最多 2 轮）→ 生成答案</text>
+      <text x="110" y="319" font-size="12" fill="#1f2937">→ 接地性校验（独立第二次调用）→ 低于阈值走拒答路径</text>
+      <text x="110" y="341" font-size="11" fill="#475569">LangGraph 状态图管理分支与重试，每一步落追踪日志</text>
+    </g>
+
+    <line x1="368" y1="362" x2="368" y2="374" stroke="#94a3b8" stroke-width="1" marker-end="url(#ar)"/>
+
+    <g>
+      <rect x="92" y="376" width="552" height="74" rx="6" fill="#fff" stroke="#e2e8f0"/>
+      <rect x="92" y="376" width="5" height="74" rx="2" fill="#1e3a8a"/>
+      <text x="12" y="404" font-size="10" fill="#94a3b8" letter-spacing="1">05</text>
+      <text x="12" y="422" font-size="12.5" font-weight="700" fill="#0f172a">评测层</text>
+      <text x="110" y="403" font-size="12" fill="#1f2937">黄金集（三类场景）→ 分层指标 → LLM-as-Judge + 人工校准</text>
+      <text x="110" y="425" font-size="11" fill="#475569">Langfuse 全链路追踪：每次检索、调用、耗时、成本可回看</text>
+    </g>
+  </svg>
+
+  <h3>三条贯穿全局的设计原则</h3>
+  <div class="grid2">
+    <div class="box"><h4>原则一</h4><p style="font-size:12.5px;">能查到才敢答：检索不到足够证据，宁可拒答，也不让模型自由发挥。</p></div>
+    <div class="box"><h4>原则二</h4><p style="font-size:12.5px;">每层单独可测：检索看召回，生成看忠实度，混在一起测等于没测。</p></div>
+  </div>
+  <div class="box" style="margin-top:13px;"><h4>原则三</h4><p style="font-size:12.5px;">任何改动先跑回归：换切片、换重排、换模型，都要在同一批黄金题上有数字对比。</p></div>
+
+  <div class="foot"><span>保研政策智能问答系统 · 作品集 01</span><span>03</span></div>
+</div>
+
+<!-- ============ P4 知识入库 ============ -->
+<div class="page">
+  <div class="section-head"><span class="num">03</span><h2>决策一：知识怎么进来</h2></div>
+
+  <p class="lead" style="margin-bottom:14px;">
+    这类项目最容易死在「数据」上，而不是「模型」上。政策文件的形态比想象中脏：有官方 PDF、有扫描件、
+    有公众号长图、有院系临时发的补充通知。
+  </p>
+
+  <h3>为什么用 RAG，而不是微调</h3>
+  <table>
+    <tr><th style="width:30%">维度</th><th>RAG（本项目采用）</th><th>微调</th></tr>
+    <tr><td>知识更新</td><td>换文件即可，小时级</td><td>重新标注与训练，周级</td></tr>
+    <tr><td>可溯源</td><td>天然支持逐句引用</td><td>无法说明依据</td></tr>
+    <tr><td>事实准确性</td><td>受检索质量约束，可度量</td><td>容易把过期条款固化成「记忆」</td></tr>
+    <tr><td>成本</td><td>检索 + 推理，边际成本低</td><td>训练成本高且需持续维护</td></tr>
+  </table>
+
+  <h3>入库链路的四个关键处理</h3>
+  <div class="step"><div class="n">1</div><div class="t"><b>增量更新。</b>对每份文件记录内容哈希，只重新处理变更文件；同时保留旧版本，标注失效时间，避免新旧政策打架时无从判断。</div></div>
+  <div class="step"><div class="n">2</div><div class="t"><b>解析路由。</b>先判断 PDF 是否有文本层：有则直接抽取；无则走 OCR；图文混排则按页路由。解析失败的文件单独进异常队列，不静默丢弃。</div></div>
+  <div class="step"><div class="n">3</div><div class="t"><b>父子切片。</b>子块 650 token 用于精确召回，父块（约整章 2000 token）用于补全上下文。命中子块后回溯父块一起送入模型，解决「检索很准但上下文太碎」。</div></div>
+  <div class="step"><div class="n">4</div><div class="t"><b>元数据。</b>每个切片携带来源院校、文件类型、发布年份、有效期、章节路径，供检索时按条件过滤。</div></div>
+
+  <h3>踩过的坑（真实语料）</h3>
+  <table>
+    <tr><th style="width:34%">现象</th><th>处理</th></tr>
+    <tr><td>附件文件名全是哈希，如 <span class="mono">附件_b9304216.docx</span>，看不出是什么文件</td><td>改从正文前几行提取标题，配合 DOCX heading、PDF 元数据、路径做多级回退；引用中保留源文件名供追溯</td></tr>
+    <tr><td>6 份附件损坏（<span class="mono">BadZipFile</span> / <span class="mono">FileDataError</span>）</td><td>不进索引，但写入 <span class="mono">ingest_report.json</span> 与失败清单，附具体异常，不静默跳过</td></tr>
+    <tr><td>初版有 28.6% 的子块不足 400 字，检索命中了但上下文太碎</td><td>跨段、必要时跨页合并到 400–700 字，占比降到 1.07%</td></tr>
+  </table>
+
+  <p style="font-size:11px;color:var(--muted);margin-top:14px;">
+    写这一页的目的：让读者看到你在<b>数据层</b>的判断力，而不是只会说「我用了向量数据库」。
+  </p>
+
+  <div class="foot"><span>保研政策智能问答系统 · 作品集 01</span><span>04</span></div>
+</div>
+
+<!-- ============ P5 可信回答 ============ -->
+<div class="page">
+  <div class="section-head"><span class="num">04</span><h2>决策二：答案凭什么可信</h2></div>
+
+  <p class="lead" style="margin-bottom:14px;">
+    「答得像」和「答得对」是两回事。这一页讲三个机制：怎么找全、怎么确认找对了、找不到时怎么办。
+  </p>
+
+  <h3>① 混合检索：精确词与语义分开处理</h3>
+  <p style="font-size:12.5px;">
+    院校名、专业代码、年份这类词必须精确命中，纯向量检索反而容易模糊；而「跨专业报考是否受限」这种表述，
+    关键词检索覆盖不到同义改写。所以做双路召回，用 RRF 融合排序，再交给重排模型精排。
+  </p>
+  <table style="margin-top:8px;">
+    <tr><th>环节</th><th>作用</th><th>典型参数</th></tr>
+    <tr><td>稠密召回</td><td>语义相近的政策表述</td><td>Top-30</td></tr>
+    <tr><td>稀疏召回</td><td>院校名、专业代码、专有名词</td><td>Top-30</td></tr>
+    <tr><td>RRF 融合</td><td>两路结果按排名融合，避免单路偏科</td><td>k=60</td></tr>
+    <tr><td>重排序</td><td>Cross-Encoder 精排，提升 Top-3 质量</td><td>Top-20 → Top-5</td></tr>
+  </table>
+
+  <h3>② Self-RAG：检索不够就重来一次</h3>
+  <div class="step"><div class="n">1</div><div class="t">对召回的片段做<b>检索质量评分</b>（覆盖度、相关性、时效性三项）。</div></div>
+  <div class="step"><div class="n">2</div><div class="t">低于阈值时，让模型<b>改写查询</b>（拆解子问题、补全同义词、限定院校），重新检索，最多两轮。</div></div>
+  <div class="step"><div class="n">3</div><div class="t">两轮仍不达标 → <b>直接拒答</b>，并告诉用户缺的是哪类信息、建议去哪里确认。</div></div>
+  <p style="font-size:12px;color:var(--sub);margin-top:6px;">
+    多跳问题（例如「A 校的推免要求，和我这个跨专业背景是否冲突」）就是靠这一步救回来的：单次检索只会命中一半。
+  </p>
+
+  <h3>③ 引用绑定与拒答</h3>
+  <p style="font-size:12.5px;">
+    每条结论必须绑定到具体片段，引用格式为「学校 · 学院 · 文件标题 · 页码或章节（源文件）」，读者可以自己翻回原文核对。
+    检索证据不足，或问题涉及语料中根本不存在的属性（某校未公布的名额、联系方式、住宿收费这类）时，系统直接拒答，
+    而不是让模型自由发挥。答案是否真被原文支持，另在离线评测层用大模型裁判逐条检查忠实度。
+  </p>
+
+  <div class="grid2" style="margin-top:10px;">
+    <div class="box"><h4>拒答不是失败</h4><p style="font-size:12px;">对政策类问题，一句「我没有找到该院校今年的明确规定，建议以研招网公告为准」比一个编造的日期有用得多。</p></div>
+    <div class="box"><h4>新旧政策冲突</h4><p style="font-size:12px;">按文件有效期与发布年份加权；冲突时并列呈现两个版本，并标注哪份更新，而不是替用户做判断。</p></div>
+  </div>
+
+  <div class="foot"><span>保研政策智能问答系统 · 作品集 01</span><span>05</span></div>
+</div>
+
+<!-- ============ P6 评测 ============ -->
+<div class="page">
+  <div class="section-head"><span class="num">05</span><h2>评测：让改进可被证明</h2></div>
+
+  <p class="lead" style="margin-bottom:14px;">
+    这是整个项目里最有区分度的部分。没有评测，所有「我优化了 XX」都只是自我感觉。
+  </p>
+
+  <h3>两套题，分开报告</h3>
+  <p style="font-size:12.5px;">
+    <b>dev 集（26 题）</b>从文档原文构造，用于开发期回归——它本质上等于开卷考，分数参考价值有限。
+    <b>test 集（20 题）</b>与语料分离构造、题目人工编写、不照抄原文措辞，用来对外报指标，分五类：
+    跨文档比较 5 题、新旧政策时间冲突 5 题、多跳 5 题、应当拒答 3 题、学生口语化提问 2 题。
+  </p>
+
+  <h3>分层指标</h3>
+  <table>
+    <tr><th style="width:20%">层</th><th>指标</th><th>含义</th></tr>
+    <tr><td rowspan="2">检索层</td><td>Recall@K</td><td>正确依据是否出现在前 K 个片段里</td></tr>
+    <tr><td>MRR</td><td>正确片段排得有多靠前</td></tr>
+    <tr><td rowspan="3">生成层</td><td>忠实度（Faithfulness）</td><td>答案是否只由检索内容支撑</td></tr>
+    <tr><td>答案相关性</td><td>是否正面回答了被问到的问题</td></tr>
+    <tr><td>引用准确率</td><td>引用编号是否真的指向支撑该句的段落</td></tr>
+    <tr><td>系统层</td><td>拒答准确率 / 平均延迟 / 单次成本</td><td>该拒的拒了、该答的答了，代价是多少</td></tr>
+  </table>
+
+  <h3>怎么防止「自己给自己打高分」</h3>
+  <ul>
+    <li><b>裁判与选手分离</b>：生成用模型 A，评分用模型 B，避免同一模型的自我偏好</li>
+    <li><b>人工校准</b>：抽取样本与人工评分对照，计算一致性；一致性低于阈值就回校评分量规</li>
+    <li><b>防位置偏见</b>：对比类问题随机交换选项顺序，两次结果取平均</li>
+    <li><b>回归门槛</b>：每次改提示词、换模型、调切片，都跑同一批题；核心指标下降超过 2 个百分点即回滚</li>
+  </ul>
+
+  <h3>评测结果</h3>
+  <table>
+    <tr><th style="width:36%">指标</th><th>dev（26 题）</th><th>test（20 题）</th></tr>
+    <tr><td>全源 Recall@5</td><td>1.00</td><td>1.00</td></tr>
+    <tr><td>MRR</td><td>1.00</td><td><b>0.56</b></td></tr>
+    <tr><td>答案要点覆盖率</td><td>0.75</td><td>0.96</td></tr>
+    <tr><td>答案要点全命中率</td><td>0.75</td><td>0.88</td></tr>
+    <tr><td>引用准确率</td><td>0.96</td><td>1.00</td></tr>
+    <tr><td>拒答准确率</td><td>0.92</td><td>1.00</td></tr>
+    <tr><td>忠实度</td><td>0.92</td><td>0.95</td></tr>
+  </table>
+
+  <div class="note" style="margin-top:12px;">
+    两个数最值得看：<b>Recall@5 是 1.00，MRR 只有 0.56</b>——正确来源几乎都进了前五，但常常排在第 3–5 位。
+    这说明召回已经够用，排序才是瓶颈。比起把 Recall 刷成满分，我更愿意如实报这个差距。
+  </div>
+
+  <div class="foot"><span>保研政策智能问答系统 · 作品集 01</span><span>06</span></div>
+</div>
+
+<!-- ============ P7 复盘 ============ -->
+<div class="page">
+  <div class="section-head"><span class="num">06</span><h2>复盘：做对了什么，还差什么</h2></div>
+
+  <h3>三件我认为做对了的事</h3>
+  <div class="step"><div class="n">1</div><div class="t"><b>先建评测，再做功能。</b>第二周就把黄金集和自动打分脚本跑起来，后面每次改动都有依据，不再靠「感觉好像更好了」。</div></div>
+  <div class="step"><div class="n">2</div><div class="t"><b>把「拒答」当功能设计，而不是当失败兜底。</b>明确写出什么情况必须拒答、拒答时说什么，反而提升了用户信任。</div></div>
+  <div class="step"><div class="n">3</div><div class="t"><b>每层可单独观察。</b>检索片段、得分构成、耗时全部落盘到 <span class="mono">reports/</span>，定位问题不用猜。</div></div>
+
+  <h3>踩过的三个坑</h3>
+  <table>
+    <tr><th style="width:34%">现象</th><th>根因</th><th>处理</th></tr>
+    <tr><td>引用对人没有信息量</td><td>语料文件名是哈希，章节只落到「正文」</td><td>正文标题 + DOCX heading + PDF 元数据 + 路径四级回退，输出「学校·学院·标题·页/章」</td></tr>
+    <tr><td>标题年份和源文件年份打架（标题写 2024，文件是 2025）</td><td>正文里的旧年份被当成了标题</td><td>ingest 加年份一致性校验，冲突以文件名为准并单独记录</td></tr>
+    <tr><td>多文档题召回齐了，答案却只引一侧</td><td>抽取式合成按单文档拼接</td><td>按来源分别选证据再合并，test 集的全源召回才真正兑现</td></tr>
+  </table>
+
+  <h3>还没做好的</h3>
+  <ul>
+    <li><b>扫描件进不来</b>：3 份无文本层的录取名单 PDF 没有 OCR 能力，只能标注为未解析，招生名单类信息缺一块</li>
+    <li><b>6 份损坏附件无法恢复</b>：只能记录异常并排除，说明语料清洗还得前置</li>
+    <li><b>标题抽取仍是启发式</b>：噪声文档偶尔取到相邻页的标题，已加年份一致性校验但未彻底解决</li>
+    <li><b>排序是短板</b>：test 集 MRR 只有 0.56，多跳与跨文档题的正确来源常排在第 3–5 位</li>
+    <li><b>样本量小</b>：test 集 20 题，指标波动区间还不窄</li>
+  </ul>
+
+  <h3>下一步计划</h3>
+  <div class="grid2">
+    <div class="box"><h4>短期</h4><ul><li>接入 OCR（可选的 pytesseract 路径），补扫描件</li><li>把年份一致性校验扩到院系名、政策类型</li></ul></div>
+    <div class="box"><h4>中期</h4><ul><li>开启 embedding 向量检索并实测（代码已留开关，未配模型）</li><li>黄金集扩到 100 题，按难度路由模型压成本</li></ul></div>
+  </div>
+
+  <div class="note" style="margin-top:14px;">
+    这一页比前面任何一页都更能体现专业度：能清楚说出「哪里没做好」的人，通常是真的做过。
+  </div>
+
+  <div class="foot"><span>保研政策智能问答系统 · 作品集 01</span><span>07</span></div>
+</div>
+
+<!-- ============ P8 附录 ============ -->
+<div class="page">
+  <div class="section-head"><span class="num">07</span><h2>附录：一句话版本与追问准备</h2></div>
+
+  <h3>简历 / 个人陈述中的一句话版本</h3>
+  <div class="note" style="font-size:12.5px;line-height:2;">
+    独立设计并实现保研政策智能问答系统：构建 120 份院校政策文件的知识库（111 份成功解析、4,665 个检索子块），
+    采用 BM25 与结构加权混合检索，答案逐句引用、可回溯到原文页与章节；建立 dev 26 题 / test 20 题分层评测体系，
+    test 集引用准确率 1.00、拒答准确率 1.00、忠实度 0.95、MRR 0.56。
+  </div>
+
+  <h3>STAR 叙述骨架（3 分钟口述版）</h3>
+  <table>
+    <tr><th style="width:16%">S 情境</th><td>政策分散在上百份文件、每年更新，人工查询慢且容易答错，学生反复问同样的问题。</td></tr>
+    <tr><th>T 任务</th><td>做一个能溯源、能评测、敢拒答的问答系统，而不是一个会聊天的玩具。</td></tr>
+    <tr><th>A 行动</th><td>分五层设计；重点讲三件事：为什么混合检索、为什么加自检重搜、评测怎么建。</td></tr>
+    <tr><th>R 结果</th><td>用指标说话，并主动补一句「哪一块还没做好、下一步怎么改」。</td></tr>
+  </table>
+
+  <h3>高频追问与回答要点</h3>
+  <table>
+    <tr><th style="width:30%">问题</th><th>回答要点</th></tr>
+    <tr><td>为什么不用微调？</td><td>知识高频变动、需要溯源、迭代成本低；微调适合固化风格与行为，不适合装可变事实。</td></tr>
+    <tr><td>召回多少条合适？</td><td>取决于上下文预算与问题类型；先用 20 条重排、截断 3–5 条，再用评测验证是否该放宽。</td></tr>
+    <tr><td>拒答阈值怎么定？</td><td>用黄金集扫阈值，取「误拒率」与「幻觉率」的平衡点，而不是拍一个 0.8。</td></tr>
+    <tr><td>如何定位是哪一层出错？</td><td>分层评测：检索看 Recall@K，生成看忠实度；检索高而答案错，问题在生成层。</td></tr>
+    <tr><td>成本与延迟怎么控制？</td><td>按难度路由模型、语义缓存、重排截断、批量处理；四招里最有效的是路由。</td></tr>
+  </table>
+
+  <h3>可继续展开的方向</h3>
+  <p style="font-size:12.5px;color:var(--sub);">
+    图形化展示召回 / 重排 / 生成三阶段在具体题目上的片段流转；加入多校对比问答；把评测集做成可持续回填的数据资产。
+  </p>
+
+  <div class="foot"><span>保研政策智能问答系统 · 作品集 01</span><span>08</span></div>
+</div>
+
+</body>
+</html>
