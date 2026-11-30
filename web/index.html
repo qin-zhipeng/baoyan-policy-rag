@@ -74,6 +74,8 @@ textarea{resize:vertical;min-height:88px;line-height:1.7;}
 .cite-meta{flex:1;color:var(--sub);line-height:1.6;}
 .cite-meta b{color:var(--ink);font-weight:600;}
 .cite-score{font-size:11px;color:var(--muted);white-space:nowrap;}
+.cite-src{font-size:11.5px;color:var(--accent2);text-decoration:none;white-space:nowrap;}
+.cite-src:hover{text-decoration:underline;}
 .cite-text{margin-top:8px;font-size:12.5px;color:var(--sub);background:var(--soft);border-radius:7px;padding:10px 12px;display:none;white-space:pre-wrap;max-height:220px;overflow:auto;}
 .cite.open .cite-text{display:block;}
 
@@ -116,15 +118,8 @@ footer{margin-top:26px;text-align:center;font-size:12px;color:var(--muted);line-
         </div>
       </div>
 
-      <label class="field" for="key">DeepSeek API Key</label>
-      <input id="key" type="password" placeholder="sk-..." autocomplete="off">
-      <div class="hint">
-        只在你本机使用：提交时发给本机服务，再直连 DeepSeek，不经过任何第三方。
-        没有 key 也能用，会自动降级成「原文片段」模式。申请地址：<a href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener">platform.deepseek.com</a>
-      </div>
-      <div class="check">
-        <input type="checkbox" id="remember">
-        <label for="remember">记住 key（存在这台电脑的浏览器里）</label>
+      <div class="hint" id="modelHint" style="margin-top:18px;">
+        正在检测服务端模型…
       </div>
 
       <button class="btn" id="askBtn">提问</button>
@@ -150,16 +145,11 @@ footer{margin-top:26px;text-align:center;font-size:12px;color:var(--muted);line-
 <script>
 (function(){
   var $ = function(id){ return document.getElementById(id); };
-  var askBtn = $('askBtn'), qEl = $('q'), keyEl = $('key'), remEl = $('remember');
+  var askBtn = $('askBtn'), qEl = $('q');
   var schoolEl = $('school'), yearEl = $('year'), answerEl = $('answer'), statusEl = $('status');
   var lastAnswer = '';
   var apiBase = location.origin;
-
-  // 恢复记住的 key
-  try {
-    var saved = localStorage.getItem('ds_key');
-    if (saved) { keyEl.value = saved; remEl.checked = true; }
-  } catch(e) {}
+  var corpusAvailable = false;
 
   function setStatus(t){ statusEl.innerHTML = t; }
 
@@ -171,7 +161,11 @@ footer{margin-top:26px;text-align:center;font-size:12px;color:var(--muted);line-
     (m.years||[]).forEach(function(y){
       var o = document.createElement('option'); o.value = y; o.textContent = y; yearEl.appendChild(o);
     });
+    corpusAvailable = !!m.corpus_available;
     setStatus('已连接 · <b>' + (m.chunks||0).toLocaleString() + '</b> 个片段 · <b>' + (m.files||0) + '</b> 份文件');
+    $('modelHint').innerHTML = m.llm_ready
+      ? '服务端模型已就绪：回答由大模型基于原文生成，密钥只保存在服务端。'
+      : '服务端未配置模型：当前使用「原文片段」模式，答案直接摘取命中条款。';
   }).catch(function(){
     setStatus('<span style="color:var(--err)">本地服务未启动，请先运行 python serve.py</span>');
   });
@@ -204,6 +198,7 @@ footer{margin-top:26px;text-align:center;font-size:12px;color:var(--muted);line-
                    (c.page ? ' · '+esc(c.page) : '') +
                  '</span>' +
                  '<span class="cite-score">'+(c.score!=null?Number(c.score).toFixed(2):'')+'</span>' +
+                 (corpusAvailable && c.source ? '<a class="cite-src" href="/api/doc?source='+encodeURIComponent(c.source)+'" target="_blank" rel="noopener">原文↗</a>' : '') +
                '</div>' +
                '<div class="cite-text">'+esc(c.text||'')+'</div>' +
              '</div>';
@@ -214,6 +209,9 @@ footer{margin-top:26px;text-align:center;font-size:12px;color:var(--muted);line-
 
     document.querySelectorAll('.cite').forEach(function(el){
       el.addEventListener('click', function(){ el.classList.toggle('open'); });
+    });
+    document.querySelectorAll('.cite-src').forEach(function(a){
+      a.addEventListener('click', function(e){ e.stopPropagation(); });
     });
     var cb = document.getElementById('copyBtn');
     if (cb) cb.addEventListener('click', function(){
@@ -226,9 +224,6 @@ footer{margin-top:26px;text-align:center;font-size:12px;color:var(--muted);line-
   function ask(){
     var q = qEl.value.trim();
     if (!q) { qEl.focus(); return; }
-    var key = keyEl.value.trim();
-    if (remEl.checked) { try{ localStorage.setItem('ds_key', key); }catch(e){} }
-    else { try{ localStorage.removeItem('ds_key'); }catch(e){} }
 
     askBtn.disabled = true;
     answerEl.innerHTML = '<div class="loading"><span class="spinner"></span>检索中…</div>';
@@ -238,10 +233,10 @@ footer{margin-top:26px;text-align:center;font-size:12px;color:var(--muted);line-
       method: 'POST',
       headers: {'Content-Type':'application/json'},
       body: JSON.stringify({
-        question: q, key: key,
+        question: q,
         school: schoolEl.value || null,
         year: yearEl.value || null,
-        top_k: 6
+        top_k: 8
       })
     }).then(function(r){ return r.json().then(function(j){ return {ok:r.ok, body:j}; }); })
       .then(function(res){

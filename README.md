@@ -102,15 +102,17 @@ $env:BAOYAN_CORPUS_DIR = "D:\path\to\your\corpus"
 .\.venv\Scripts\python.exe serve.py --port 8765 --index .\index
 ```
 
-前端会把问题、可选的 DeepSeek Key、学校和年份筛选发送给本机服务。服务只把请求体中的 Key 用于当次 DeepSeek 调用，不读取环境变量，不写日志，也不落盘；没有 Key 或模型调用失败时，自动返回“原文片段模式”的抽取式答案。索引和语料只在本机读取，使用 DeepSeek 时问题与命中片段会发送到 DeepSeek API，不经过第三方中转。
+模型配置写在服务端 `.env`（已 gitignore），浏览器不再接收或保存 API Key；`/api/meta` 只返回 `llm_ready` 布尔值。默认使用智谱 `glm-4-flash`（OpenAI 兼容端点 `https://open.bigmodel.cn/api/paas/v4`），环境变量里若同时存在 DeepSeek Key，程序会用各自匹配的 key/地址/模型，不会串用。没有配置 Key 或模型调用失败时自动返回“原文片段模式”的抽取式答案。索引和语料只在本机读取；开启大模型时，问题与命中片段会直接发送到所选模型厂商，不经过第三方中转。
 
-接口为 `GET /api/meta` 和 `POST /api/ask`；请求体上限为 1MB。服务不会绑定 `0.0.0.0`。
+接口为 `GET /api/meta`、`POST /api/ask` 和 `GET /api/doc?source=...`（查看原文，严格校验路径在语料目录内）。请求体上限为 1MB。服务不会绑定 `0.0.0.0`。
 
 ## 配置
 
 复制 `.env.example` 后按需配置：
 
-- `RAG_LLM_BASE_URL`、`RAG_LLM_MODEL`、`RAG_LLM_API_KEY`：OpenAI 兼容的生成和重排接口。默认 `https://api.deepseek.com` 和 `deepseek-chat`。
+- `ZHIPU_API_KEY`、`ZHIPU_BASE_URL`、`ZHIPU_MODEL`：默认方案，智谱 GLM-4-Flash（免费）与 `https://open.bigmodel.cn/api/paas/v4`。
+- `RAG_LLM_BASE_URL`、`RAG_LLM_MODEL`、`RAG_LLM_API_KEY`：自定义 OpenAI 兼容接口；设置后优先于智谱配置。
+- `DEEPSEEK_API_KEY` / `DEEPSEEK_BASE_URL` / `DEEPSEEK_MODEL`：DeepSeek 方案；未配置 RAG_LLM_* 与 ZHIPU_* 时生效。
 - `RAG_EMBEDDINGS_ENABLED`：默认 `false`。需要向量混合检索时再开启。
 - `RAG_EMBEDDING_BASE_URL`、`RAG_EMBEDDING_MODEL`、`RAG_EMBEDDING_API_KEY`：OpenAI 兼容 embedding 接口。
 - `BAOYAN_CORPUS_DIR`：本地语料目录；未设置且未传 `--data` 时默认使用被忽略的 `data/corpus/`。
@@ -119,29 +121,31 @@ $env:BAOYAN_CORPUS_DIR = "D:\path\to\your\corpus"
 
 ## 真实语料实测
 
-2026-11-28 在本地自备的真实政策语料上执行：
+2026-11-30 在 2027 届真实政策语料上全量重建（HTML 归档页已纳入解析）：
 
 ```powershell
-.\.venv\Scripts\python.exe ingest.py --data "D:\path\to\your\corpus" --force
+.\.venv\Scripts\python.exe ingest.py --data "D:\2027届最新保研政策（claude）" --force
 ```
 
 | 项目 | 实测结果 |
 |---|---:|
-| 发现文件 | 120 |
-| 可用文件 | 111（PDF 96、DOCX 13、MD 2） |
+| 发现文件 | 11,432 |
+| 入库文件 | 11,423（HTML 11,312、PDF 96、DOCX 13、MD 2） |
 | 扫描件/无文本 | 3 |
 | 损坏或解析失败 | 6 |
-| 父块 | 2,231 |
-| 子块 | 4,665 |
-| 提取字符数 | 2,747,698 |
-| 少于 400 字的子块 | 50（1.07%） |
+| 父块 | 95,791 |
+| 子块 | 54,509 |
+| 提取字符数 | 28,017,249 |
+| 少于 400 字的子块 | 6,672（12.2%，主要是「参照××办法执行」的短页） |
 | 超过 700 字的子块 | 0 |
-| 源文件体积 | 112,809,307 bytes |
-| 强制全量耗时 | 61.064 秒 |
-| 索引体积 | 20,660,369 bytes（约 19.7 MiB） |
+| 源文件体积 | 488,271,421 bytes |
+| 强制全量耗时 | 197.8 秒 |
+| 索引体积 | 约 313 MB（chunks 105 MB、父块 107 MB、文档 87 MB、BM25 11 MB） |
+| 索引加载 / 单次检索 | 约 10 秒 / 0.2–0.8 秒 |
 
-解析时会从正文、标题样式或元数据中提取政策标题，并从目录推断学校、学院和政策类型。子块按段落边界合并到目标 400-700 字；仍不足 400 字的主要是短章节或父块末尾。
-标题年份与源文件名年份不一致时，以文件名年份为准修正标题，并在 `index/ingest_report.json` 的 `title_year_conflicts` 中逐条记录修正前后值。
+HTML 归档页由标准库 `html.parser` 解析：只取 `<article class="content">` / `<div class="content">` 正文，过滤页眉、页脚、附件列表、样式与脚本；`<p><strong>` 章节标题、`<h1>–<h4>` 与表格分别转成章节和行文本。标题优先取 `<title>`，并以学校名前缀补全「2027年推荐办法」这类过短标题；学校、学院、政策类型仍从目录推断。
+
+**年份口径**：HTML 文件名末尾是发布日期（如 `_2026-09-14`），不是政策届别；索引以标题中的届别（2027）作为 `year_terms`，且不对 HTML 做「以文件名年份修正标题」的逻辑，避免把「2027届」误改成 2026。PDF/DOCX 仍保留原有年份一致性校验与冲突记录。
 
 引用格式示例：
 
@@ -202,7 +206,21 @@ $env:BAOYAN_CORPUS_DIR = "D:\path\to\your\corpus"
 
 `test` 集的高 Recall 不等于答案质量满分：`t02` 的答案要点覆盖率为 0.75，`t11` 为 0.50；`t19` 的事实要点全部命中，但 LLM 忠实度裁判给出 0，说明裁判存在误判风险。完整逐题证据见 `reports/eval-test-glm.md` 和 `reports/eval-dev-glm.md`。
 
-忠实度由 LLM 裁判。`glm-4-flash` 通过 OpenAI 兼容接口完成了生成、重排和裁判路径的验证。环境中的 `DEEPSEEK_API_KEY` 实测返回 HTTP 401，`deepseek-chat` 未验证；因此这些指标不能表述为 DeepSeek 实测。DeepSeek 认证失败时，程序会降级为抽取式回答，降级输出保存在 `reports/deepseek-key-test.txt`。
+忠实度由 LLM 裁判。`glm-4-flash` 通过 OpenAI 兼容接口完成了生成、重排和裁判路径的验证。环境中的 `DEEPSEEK_API_KEY` 实测返回 HTTP 401，`deepseek-chat` 未验证；因此这些指标不能表述为 DeepSeek 实测。模型调用失败时程序会降级为抽取式回答，历史降级输出保存在 `reports/deepseek-key-test.txt`。
+
+**全量语料复测（11,423 文件 / 54,509 块，2026-11-30）**，逐题证据见 `reports/eval-test-full.md`：
+
+| 指标 | 全量语料 | 早期 120 文件基线 |
+|---|---:|---:|
+| 全源 Recall@5 | 0.8824 | 1.0000 |
+| 全源 MRR | 0.3745 | 0.5588 |
+| 答案要点覆盖率 | 0.7206 | 0.9559 |
+| 答案要点全命中率 | 0.5294 | 0.8824 |
+| 引用准确率 | 0.8000 | 1.0000 |
+| 拒答准确率 | 0.9500 | 1.0000 |
+| 忠实度 | 0.9500 | 0.9500 |
+
+语料规模扩大约 95 倍后，召回仍接近 0.88，但排序（MRR）与要点覆盖明显下降：同类文件与「参照执行」短页大量并存，跨年份、跨文档的精确来源更难排到前列。这是如实记录的现状，不用早期小样本的高分代替。
 
 ## 测试
 
@@ -218,7 +236,8 @@ $env:BAOYAN_CORPUS_DIR = "D:\path\to\your\corpus"
 
 - 扫描 PDF 没有 OCR，当前明确列为未解析，不会静默跳过。
 - 6 个损坏附件无法恢复；解析器会展示完整错误清单。
-- 仍有 50/4,665 个短于 400 字的子块，占 1.07%；它们主要受短章节、短页或父块边界限制。
+- 全量语料中有 6,672/54,509 个短于 400 字的子块（12.2%），主要来自「参照××办法执行」的短页；这类页面保留了原文表述，不会强行拼接成假条款。
+- 同一政策的多个院系页面可能内容高度重复；检索端按每份文件最多 2 个块做多样性截断，避免单个文件占满上下文。
 - 抽取式回答仍弱于 LLM，尤其容易受文号、日期等非答案数字干扰。
 - embedding 接口已实现但未配置模型实测。
 - `test` 集只有 20 题，适合作品集演示，但样本量仍不足以代表全部院校；LLM 裁判也可能误判。

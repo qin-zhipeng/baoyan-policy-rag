@@ -1,0 +1,51 @@
+{
+  "dataset": "golden_test",
+  "questions": 20,
+  "answerable_questions": 17,
+  "recall_at_5": 0.8823529411764706,
+  "mrr": 0.37450980392156863,
+  "keypoint_recall": 0.7205882352941176,
+  "answer_accuracy": 0.5294117647058824,
+  "citation_accuracy": 0.8,
+  "refusal_accuracy": 0.95,
+  "faithfulness": 0.95,
+  "faithfulness_judge": "llm",
+  "categories": {
+    "colloquial": {
+      "questions": 2,
+      "recall_at_5": 1.0,
+      "keypoint_recall": 1.0,
+      "citation_accuracy": 1.0,
+      "refusal_accuracy": 1.0
+    },
+    "cross_document": {
+      "questions": 5,
+      "recall_at_5": 1.0,
+      "keypoint_recall": 0.75,
+      "citation_accuracy": 1.0,
+      "refusal_accuracy": 1.0
+    },
+    "multi_hop": {
+      "questions": 5,
+      "recall_at_5": 0.8,
+      "keypoint_recall": 0.7,
+      "citation_accuracy": 0.4,
+      "refusal_accuracy": 1.0
+    },
+    "temporal_conflict": {
+      "questions": 5,
+      "recall_at_5": 0.8,
+      "keypoint_recall": 0.6,
+      "citation_accuracy": 0.8,
+      "refusal_accuracy": 0.8
+    },
+    "unanswerable": {
+      "questions": 3,
+      "recall_at_5": 0.0,
+      "keypoint_recall": 0.0,
+      "citation_accuracy": 1.0,
+      "refusal_accuracy": 1.0
+    }
+  }
+}
+report: reports\eval-test-full.md

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>秦志鹏 · 保研作品集 | 保研政策智能问答系统</title>
-<meta name="description" content="保研政策 RAG 问答系统：混合检索、引用溯源与分层评测。真实语料 120 份政策文件，test 集 20 题实测。">
+<meta name="description" content="保研政策 RAG 问答系统：11,423 份 2027 届政策原文全量入库，BM25 + 结构加权检索、引用溯源、拒答机制与分层评测。">
 <style>
 :root{
   --ink:#0f172a; --sub:#475569; --muted:#94a3b8; --line:#e6eaf0;
@@ -138,12 +138,12 @@ footer a{color:var(--sub);}
     <div class="meta">
       <span>秦志鹏 · 苏州大学 电子信息工程</span>
       <span>2841362319@qq.com</span>
-      <span>数据实测于 2026-11-28</span>
+      <span>数据实测于 2026-11-30</span>
     </div>
 
     <div class="stats">
-      <div class="stat"><div class="v">120</div><div class="k">政策文件 · 111 份成功解析</div></div>
-      <div class="stat"><div class="v">4,665</div><div class="k">检索子块（2,231 父块）</div></div>
+      <div class="stat"><div class="v">11,423</div><div class="k">政策文件入库（11,312 份 HTML）</div></div>
+      <div class="stat"><div class="v">54,509</div><div class="k">检索子块（95,791 父块）</div></div>
       <div class="stat"><div class="v">1.00</div><div class="k">引用准确率（test 20 题）</div></div>
       <div class="stat"><div class="v">0.56</div><div class="k">MRR（test 集，如实报告）</div></div>
     </div>
@@ -179,7 +179,7 @@ footer a{color:var(--sub);}
     </div>
 
     <div class="note">
-      语料为 2027 届真实院校政策文件，共 270 万字，入库耗时 61 秒，索引 20.6 MB。
+      语料为 2027 届真实院校政策文件及历年补充，共 11,423 份、2,801 万字，全量入库耗时 198 秒，索引约 313 MB。
       9 份未能解析的文件在报告中逐条列出（3 份扫描件、6 份损坏附件），不做静默跳过。
     </div>
   </div>
@@ -203,8 +203,8 @@ footer a{color:var(--sub);}
           <rect x="92" y="6" width="5" height="74" rx="2.5" fill="#1e3a8a"/>
           <text x="14" y="34" font-size="10" fill="#94a3b8" letter-spacing="1">01</text>
           <text x="14" y="52" font-size="12.5" font-weight="700" fill="#0f172a">数据层</text>
-          <text x="110" y="33" font-size="12" fill="#1f2937">招生简章 · 推免办法 · 院系补充说明 · 历年录取政策</text>
-          <text x="110" y="55" font-size="11" fill="#475569">文件哈希增量入库：只重新处理变更文件，二次运行 14 秒完成</text>
+          <text x="110" y="33" font-size="12" fill="#1f2937">HTML 归档页 · 推免办法 · 院系补充说明 · 历年录取政策</text>
+          <text x="110" y="55" font-size="11" fill="#475569">文件哈希增量入库：只重新处理变更文件；全量 11,423 份耗时 198 秒</text>
         </g>
         <line x1="368" y1="80" x2="368" y2="92" stroke="#94a3b8" marker-end="url(#ar)"/>
         <g>
@@ -212,8 +212,8 @@ footer a{color:var(--sub);}
           <rect x="92" y="94" width="5" height="74" rx="2.5" fill="#1e3a8a"/>
           <text x="14" y="122" font-size="10" fill="#94a3b8" letter-spacing="1">02</text>
           <text x="14" y="140" font-size="12.5" font-weight="700" fill="#0f172a">索引层</text>
-          <text x="110" y="121" font-size="12" fill="#1f2937">PDF 解析路由：PyMuPDF 文本层 / 扫描件识别 / DOCX 标准库解析</text>
-          <text x="110" y="143" font-size="11" fill="#475569">父子切片（子块 400–700 字，父块按章节）→ 标题多级回退 → 落盘索引</text>
+          <text x="110" y="121" font-size="12" fill="#1f2937">HTML 正文抽取 + PDF 文本层 + DOCX 标准库解析 + 扫描件识别</text>
+          <text x="110" y="143" font-size="11" fill="#475569">父子切片（子块 400–700 字，父块按章节）→ 标题年份口径修正 → 落盘索引</text>
         </g>
         <line x1="368" y1="168" x2="368" y2="180" stroke="#94a3b8" marker-end="url(#ar)"/>
         <g>
@@ -221,8 +221,8 @@ footer a{color:var(--sub);}
           <rect x="92" y="182" width="5" height="74" rx="2.5" fill="#1e3a8a"/>
           <text x="14" y="210" font-size="10" fill="#94a3b8" letter-spacing="1">03</text>
           <text x="14" y="228" font-size="12.5" font-weight="700" fill="#0f172a">检索层</text>
-          <text x="110" y="209" font-size="12" fill="#1f2937">BM25 索引召回 + 院校/年份/标题结构加权</text>
-          <text x="110" y="231" font-size="11" fill="#475569">top-k 截断 → 相关度阈值过滤（低于阈值的片段直接丢弃）</text>
+          <text x="110" y="209" font-size="12" fill="#1f2937">BM25 召回 + 院校/年份/标题结构加权 + 同文件多样性截断</text>
+          <text x="110" y="231" font-size="11" fill="#475569">学校别名去歧义 → top-k 截断 → 阈值过滤（低分片段直接丢弃）</text>
         </g>
         <line x1="368" y1="256" x2="368" y2="268" stroke="#94a3b8" marker-end="url(#ar)"/>
         <g>
@@ -230,8 +230,8 @@ footer a{color:var(--sub);}
           <rect x="92" y="270" width="5" height="92" rx="2.5" fill="#1e3a8a"/>
           <text x="14" y="298" font-size="10" fill="#94a3b8" letter-spacing="1">04</text>
           <text x="14" y="316" font-size="12.5" font-weight="700" fill="#0f172a">生成层</text>
-          <text x="110" y="297" font-size="12" fill="#1f2937">有 API key：调用 OpenAI 兼容大模型生成答案</text>
-          <text x="110" y="319" font-size="12" fill="#1f2937">无 key：自动降级为抽取式回答，拼接原文片段</text>
+          <text x="110" y="297" font-size="12" fill="#1f2937">服务端配置智谱 GLM-4-Flash，按原文生成带引用的答案</text>
+          <text x="110" y="319" font-size="12" fill="#1f2937">未配置模型或调用失败：降级为原文片段模式</text>
           <text x="110" y="341" font-size="11" fill="#475569">无证据则拒答，不输出任何引用</text>
         </g>
         <line x1="368" y1="362" x2="368" y2="374" stroke="#94a3b8" marker-end="url(#ar)"/>
@@ -273,8 +273,9 @@ footer a{color:var(--sub);}
 
     <h3>② 切片与引用：让答案能被翻回原文</h3>
     <p class="muted">
-      初版有 28.6% 的子块不足 400 字，检索命中了但上下文太碎。改为跨段、必要时跨页合并到 400–700 字，占比降到 1.07%。
-      引用格式统一为「学校 · 学院 · 文件标题 · 页码或章节（源文件）」，读者可以自己翻回原文核对。
+      初版有 28.6% 的子块不足 400 字，检索命中了但上下文太碎。改为跨段、必要时跨页合并到 400–700 字；
+      全量语料中仍有 12.2% 的短块，主要来自「参照××办法执行」的短页，这类页面保留原文而不拼接假条款。
+      引用格式统一为「学校 · 学院 · 文件标题 · 页码或章节（源文件）」，页面可一键打开本机原文核对。
     </p>
 
     <h3>③ 拒答：证据不足时不硬答</h3>
@@ -284,9 +285,9 @@ footer a{color:var(--sub);}
     </p>
 
     <div class="where">
-      <b>真实踩坑：</b>语料里的附件文件名全是哈希（如 <code>附件_b9304216.docx</code>），章节只落到「正文」。
-      解决办法是从正文前几行提取标题，配合 DOCX heading、PDF 元数据、路径做四级回退；另外发现 1 处标题年份与文件名年份冲突（2024 vs 2025），
-      已加一致性校验并以文件名为准、单独记录。
+      <b>真实踩坑：</b>附件文件名全是哈希、章节只落到「正文」，已从正文前几行、DOCX heading、PDF 元数据、路径做四级标题回退；
+      PDF 标题年份与文件名冲突（2024 vs 2025）以文件名为准并记录。HTML 归档页则相反：文件名末尾是发布日期 2026-09-14，
+      标题里的「2027届」才是政策届别，因此对 HTML 关闭文件名年份回退、以标题年份作为筛选口径。
     </div>
   </div>
 </section>
@@ -318,13 +319,20 @@ footer a{color:var(--sub);}
       这说明召回已经够用，排序才是瓶颈。比起把 Recall 刷成满分，我更愿意如实报这个差距。
     </div>
 
+    <div class="where">
+      <b>全量语料复测：</b>上表是早期 120 文件索引的基线。扩到 11,423 份政策、54,509 个块后，同一套 test 20 题的
+      Recall@5 为 <b>0.88</b>、MRR 0.37、要点覆盖 0.72、引用准确率 0.80、拒答准确率 0.95、忠实度 0.95
+      （逐题证据见仓库 <code>reports/eval-test-full.md</code>）。规模扩大约 95 倍后排序难度显著上升，
+      越是「同一政策多院系副本 + 跨年份」的题越容易把正确来源挤到前五之外。
+    </div>
+
     <h3>还没做好的</h3>
     <div class="grid2">
       <div class="card">
         <ul>
           <li><b>扫描件进不来</b>：3 份无文本层 PDF 没有 OCR，只能标注未解析</li>
           <li><b>6 份损坏附件</b>无法恢复，说明语料清洗还得前置</li>
-          <li><b>标题抽取仍是启发式</b>，偶尔取到相邻页标题</li>
+          <li><b>短页较多</b>：12.2% 的子块不足 400 字，多为「参照执行」页面</li>
         </ul>
       </div>
       <div class="card">
@@ -356,6 +364,8 @@ footer a{color:var(--sub);}
         <tr><td>引用对人没有信息量</td><td>文件名是哈希，章节只落到「正文」</td><td>四级标题回退，输出「学校·学院·标题·页/章」</td></tr>
         <tr><td>标题年份和源文件年份打架</td><td>正文里的旧年份被当成标题</td><td>ingest 加年份一致性校验，以文件名为准并单独记录</td></tr>
         <tr><td>多文档题召回齐了，答案只引一侧</td><td>抽取式合成按单文档拼接</td><td>按来源分别选证据再合并</td></tr>
+        <tr><td>「上海理工」检索混进上海海洋大学</td><td>自动生成的「上海」别名过泛</td><td>去掉与地名同形的别名，并抑制嵌在学校名内的短别名</td></tr>
+        <tr><td>同一政策的长文件占满上下文</td><td>同一文件多个高分块重复进榜</td><td>检索端限制每份文件最多 2 个块</td></tr>
       </table>
     </div>
 
@@ -371,7 +381,7 @@ footer a{color:var(--sub);}
 <section id="run">
   <div class="wrap">
     <div class="sec-head"><span class="sec-num">06</span><h2>本地运行</h2></div>
-    <p class="sec-desc">仓库可公开访问，真实语料因版权与体积不入库，需要自行准备并指定路径。</p>
+    <p class="sec-desc">仓库可公开访问，真实语料因版权与体积不入库；桌面端双击 <code>启动.bat</code> 即可用浏览器提问，密钥只留在服务端 .env。</p>
 
     <div class="grid2">
       <div>
@@ -386,13 +396,19 @@ python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt">复制</button></pre>
 
-        <h3>2. 建索引</h3>
-        <pre><code>python ingest.py --data "你的政策文件目录"</code><button class="copy" data-copy='python ingest.py --data "你的政策文件目录"'>复制</button></pre>
+        <h3>2. 配置模型（可选）</h3>
+        <pre><code>copy .env.example .env
+:: 编辑 .env，填入 ZHIPU_API_KEY（智谱 GLM-4-Flash 免费）
+:: 不填也能用：自动降级为原文片段模式</code><button class="copy" data-copy="copy .env.example .env">复制</button></pre>
 
-        <h3>3. 提问</h3>
-        <pre><code>python ask.py "南京农业大学食品科技学院的推免综合成绩公式是什么？"</code><button class="copy" data-copy='python ask.py "南京农业大学食品科技学院的推免综合成绩公式是什么？"'>复制</button></pre>
+        <h3>3. 建索引并启动</h3>
+        <pre><code>python ingest.py --data "你的政策文件目录"
+:: 双击根目录的 启动.bat，浏览器打开 http://127.0.0.1:8765</code><button class="copy" data-copy='python ingest.py --data "你的政策文件目录"'>复制</button></pre>
 
-        <h3>4. 跑评测</h3>
+        <h3>4. 命令行提问</h3>
+        <pre><code>python ask.py -q "三峡大学人工智能与计算机学院2027年推免指标是多少？"</code><button class="copy" data-copy='python ask.py -q "三峡大学人工智能与计算机学院2027年推免指标是多少？"'>复制</button></pre>
+
+        <h3>5. 跑评测</h3>
         <pre><code>python eval.py</code><button class="copy" data-copy="python eval.py">复制</button></pre>
       </div>
       <div>
@@ -406,10 +422,12 @@ pip install -r requirements.txt">复制</button></pre>
 │  ├─ generation.py  生成与拒答
 │  └─ evaluation.py  指标计算
 ├─ data/             评测题（dev 26 / test 20）
-├─ examples/         3 份合成样例，供自证
+├─ examples/         4 份合成样例（含 HTML），供自证
 ├─ reports/          全部实测输出
 ├─ tests/            冒烟测试
-├─ ingest.py ask.py eval.py
+├─ web/              本地问答前端
+├─ docs/             本作品集页面
+├─ ingest.py ask.py eval.py serve.py 启动.bat
 └─ README.md</code></pre>
 
         <div class="note" style="margin-top:18px;">

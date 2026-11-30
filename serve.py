@@ -10,7 +10,7 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 from baoyan_rag.config import PROJECT_ROOT, Settings
 from baoyan_rag.generation import AnswerResult, answer_question
@@ -54,35 +54,21 @@ class FilteredRetriever:
         query_embedding: list[float] | None = None,
         one_per_source: bool = False,
     ) -> list[RetrievalHit]:
-        hits = self.retriever.search(
+        return self.retriever.search(
             query,
-            top_k=len(self.chunks),
+            top_k=top_k,
             query_embedding=query_embedding,
             one_per_source=one_per_source,
+            school=self.school,
+            years=[self.year] if self.year else None,
         )
-        if self.school:
-            hits = [hit for hit in hits if hit.chunk.school == self.school]
-        if self.year:
-            hits = [hit for hit in hits if self.year in hit.chunk.year_terms]
-        return hits[:top_k]
 
 
-def _request_settings(index_dir: Path, api_key: str) -> Settings:
-    return Settings(
-        project_root=PROJECT_ROOT,
-        corpus_dir=PROJECT_ROOT / "data" / "corpus",
-        index_dir=index_dir,
-        llm_base_url="https://api.deepseek.com",
-        llm_model="deepseek-chat",
-        llm_api_key=api_key,
-        embeddings_enabled=False,
-        embedding_base_url="https://api.deepseek.com",
-        embedding_model="",
-        embedding_api_key="",
-    )
-
-
-def _meta_payload(retriever: Retriever) -> dict[str, Any]:
+def _meta_payload(
+    retriever: Retriever,
+    llm_ready: bool,
+    corpus_available: bool,
+) -> dict[str, Any]:
     school_counts = Counter(chunk.school for chunk in retriever.chunks if chunk.school)
     year_counts = Counter(
         year
@@ -109,6 +95,8 @@ def _meta_payload(retriever: Retriever) -> dict[str, Any]:
         "years": years,
         "chunks": len(retriever.chunks),
         "files": len({chunk.source for chunk in retriever.chunks}),
+        "llm_ready": llm_ready,
+        "corpus_available": corpus_available,
     }
 
 
@@ -265,11 +253,31 @@ class AppRequestHandler(BaseHTTPRequestHandler):
         self._send_bytes(HTTPStatus.OK, body, "text/html; charset=utf-8")
 
     def do_GET(self) -> None:
-        path = urlsplit(self.path).path
+        parsed = urlsplit(self.path)
+        path = parsed.path
         if path == "/":
             self._serve_index()
         elif path == "/api/meta":
             self._send_json(HTTPStatus.OK, self.server.meta)
+        elif path == "/api/doc":
+            source = parse_qs(parsed.query).get("source", [""])[0]
+            document = self.server.resolve_document(source)
+            if document is None:
+                self._send_error_json(HTTPStatus.NOT_FOUND, "原文不存在或不可访问")
+                return
+            suffix = document.suffix.lower()
+            content_type = {
+                ".html": "text/html; charset=utf-8",
+                ".htm": "text/html; charset=utf-8",
+                ".md": "text/plain; charset=utf-8",
+                ".pdf": "application/pdf",
+            }.get(suffix, "application/octet-stream")
+            try:
+                body = document.read_bytes()
+            except OSError:
+                self._send_error_json(HTTPStatus.INTERNAL_SERVER_ERROR, "原文读取失败")
+                return
+            self._send_bytes(HTTPStatus.OK, body, content_type)
         else:
             self._send_error_json(HTTPStatus.NOT_FOUND, "接口不存在")
 
@@ -284,11 +292,6 @@ class AppRequestHandler(BaseHTTPRequestHandler):
             if not isinstance(question_value, str) or not question_value.strip():
                 raise RequestError(HTTPStatus.BAD_REQUEST, "question 不能为空")
             question = question_value.strip()
-
-            key_value = payload.get("key") or ""
-            if not isinstance(key_value, str):
-                raise RequestError(HTTPStatus.BAD_REQUEST, "key 必须是字符串")
-            key = key_value.strip()
 
             school = self._optional_text(payload.get("school"), "school")
             year = self._optional_text(payload.get("year"), "year")
@@ -312,14 +315,13 @@ class AppRequestHandler(BaseHTTPRequestHandler):
                     school=scoped_school,
                     year=year,
                 )
-                settings = _request_settings(self.server.index_dir, key)
                 result = answer_question(
                     question,
                     filtered_retriever,  # type: ignore[arg-type]
-                    settings,
+                    self.server.settings,
                     top_k=top_k,
                     min_score=min_score,
-                    use_llm=bool(key),
+                    use_llm=bool(self.server.settings.llm_api_key),
                     rerank=False,
                 )
                 if scoped_school and not result.hits:
@@ -363,18 +365,46 @@ class AppRequestHandler(BaseHTTPRequestHandler):
 class AppHTTPServer(ThreadingHTTPServer):
     daemon_threads = True
 
-    def __init__(self, server_address: tuple[str, int], index_dir: Path) -> None:
+    def __init__(
+        self,
+        server_address: tuple[str, int],
+        index_dir: Path,
+        settings: Settings | None = None,
+    ) -> None:
         self.index_dir = index_dir
+        self.settings = settings or Settings.from_env(index_dir=index_dir)
         self.retriever = Retriever.load(index_dir)
-        self.meta = _meta_payload(self.retriever)
+        self.meta = _meta_payload(
+            self.retriever,
+            bool(self.settings.llm_api_key),
+            self.settings.corpus_dir.is_dir(),
+        )
         super().__init__(server_address, AppRequestHandler)
+
+    def resolve_document(self, source: str) -> Path | None:
+        """Resolve a corpus-relative source path, rejecting traversal attempts."""
+        if not source or "\x00" in source:
+            return None
+        root = self.settings.corpus_dir.resolve()
+        try:
+            candidate = (root / source).resolve()
+        except OSError:
+            return None
+        if not candidate.is_relative_to(root):
+            return None
+        if candidate.suffix.lower() not in {".pdf", ".docx", ".md", ".html", ".htm"}:
+            return None
+        if not candidate.is_file():
+            return None
+        return candidate
 
 
 def create_server(
     index_dir: Path = DEFAULT_INDEX_DIR,
     port: int = DEFAULT_PORT,
+    settings: Settings | None = None,
 ) -> AppHTTPServer:
-    return AppHTTPServer(("127.0.0.1", port), index_dir)
+    return AppHTTPServer(("127.0.0.1", port), index_dir, settings)
 
 
 def main() -> int:

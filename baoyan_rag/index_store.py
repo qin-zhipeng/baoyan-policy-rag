@@ -19,7 +19,8 @@ from .parsing import parse_file
 from .text import tokenize
 
 
-SUPPORTED_EXTENSIONS = {".pdf", ".docx", ".md"}
+SUPPORTED_EXTENSIONS = {".pdf", ".docx", ".md", ".html", ".htm"}
+_NON_POLICY_PARTS = {"00_索引"}
 _TITLE_YEAR_RE = re.compile(r"(?<!\d)(20\d{2})(?!\d)")
 
 
@@ -72,6 +73,10 @@ def _unique_years(value: str) -> list[str]:
 
 def _reconcile_title_year(document: ParsedDocument) -> dict[str, Any] | None:
     """Make the source filename's year authoritative and return any change."""
+    # Archived policy HTML filenames carry a publication date (e.g. _2026-09-14),
+    # not the policy cohort year. Rewriting the title year would corrupt "2027届".
+    if document.extension in {"html", "htm"}:
+        return None
     filename_years = _unique_years(PurePosixPath(document.source).name)
     title_years = _unique_years(document.title)
     if not filename_years or not title_years or title_years == filename_years:
@@ -164,7 +169,9 @@ def build_index(
         (
             path
             for path in settings.corpus_dir.rglob("*")
-            if path.is_file() and path.suffix.lower() in SUPPORTED_EXTENSIONS
+            if path.is_file()
+            and path.suffix.lower() in SUPPORTED_EXTENSIONS
+            and not _NON_POLICY_PARTS.intersection(path.parts)
         ),
         key=lambda item: item.as_posix(),
     )

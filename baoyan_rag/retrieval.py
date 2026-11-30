@@ -22,7 +22,10 @@ _SCHOOL_ALIASES = {
     "法大": "中国政法大学",
     "中国政法": "中国政法大学",
     "上理": "上海理工大学",
-    "西交": "西南交通大学",
+    "西交": "西安交通大学",
+    "西安交大": "西安交通大学",
+    "西南交大": "西南交通大学",
+    "西南交通大学": "西南交通大学",
     "西工大": "西北工业大学",
     "东林": "东北林业大学",
     "东北林大": "东北林业大学",
@@ -60,6 +63,7 @@ _QUESTION_PREFIXES = (
     "关于",
     "了解",
 )
+_TITLE_KEY_TERMS = ("计划", "名额", "目录", "名单", "公式", "折算", "上限", "分配", "变化")
 _COLLEGE_SUFFIX_RE = re.compile(r"(?:大学|学院|学校|研究院|研究所|学系|系)$")
 _COLLEGE_NOISE_RE = re.compile(r"(?:科学|技术|工程)")
 
@@ -81,14 +85,12 @@ def _school_alias_candidates(value: str) -> set[str]:
         if len(prefix) < 2:
             continue
         region = _REGION_ALIASES.get(prefix, prefix[0])
-        aliases.update(
-            {
-                f"{prefix}{short}",
-                f"{prefix}{short}大",
-                f"{region}{short}",
-                f"{region}{short}大",
-            }
-        )
+        aliases.update({f"{prefix}{short}", f"{prefix}{short}大"})
+        # "上海海洋大学" -> "上海" is too generic: it matches every Shanghai
+        # query. Only add the region form when it is not the bare prefix.
+        region_alias = f"{region}{short}"
+        if region_alias != prefix:
+            aliases.update({region_alias, f"{region_alias}大"})
     return aliases
 
 
@@ -126,6 +128,7 @@ class Retriever:
             key=len,
             reverse=True,
         )
+        self._title_tokens = [set(tokenize(chunk.title)) for chunk in chunks]
 
     @classmethod
     def load(cls, index_dir: Path) -> "Retriever":
@@ -151,14 +154,34 @@ class Retriever:
         return cls(chunks, bm25, embeddings)
 
     def recognize_schools(self, query: str) -> tuple[list[str], list[str]]:
-        known = {school for school in self.schools if school and school in query}
-        unknown: set[str] = set()
+        known_positions: dict[str, int] = {}
+        unknown_positions: dict[str, int] = {}
+
+        def remember(bucket: dict[str, int], school: str, position: int) -> None:
+            if position >= 0:
+                bucket[school] = min(position, bucket.get(school, position))
+
+        exact_spans: list[tuple[int, int]] = []
+        for school in self.schools:
+            position = query.find(school)
+            remember(known_positions, school, position)
+            if position >= 0:
+                exact_spans.append((position, position + len(school)))
+
+        def inside_exact(position: int, length: int) -> bool:
+            return any(
+                start <= position and position + length <= end
+                for start, end in exact_spans
+            )
+
         for alias, school in self._school_alias_map.items():
-            if alias and alias in query:
-                if school in self._known_schools:
-                    known.add(school)
-                else:
-                    unknown.add(school)
+            position = query.find(alias) if alias else -1
+            if position < 0 or inside_exact(position, len(alias)):
+                continue
+            if school in self._known_schools:
+                remember(known_positions, school, position)
+            else:
+                remember(unknown_positions, school, position)
         for value in _SCHOOL_RE.findall(query):
             candidate = _clean_school_mention(value)
             if not candidate:
@@ -168,10 +191,10 @@ class Retriever:
                 for school in self.schools
             ):
                 continue
-            unknown.add(candidate)
+            remember(unknown_positions, candidate, query.find(candidate))
         return (
-            sorted(known, key=len, reverse=True),
-            sorted(unknown, key=len, reverse=True),
+            sorted(known_positions, key=known_positions.get),
+            sorted(unknown_positions, key=unknown_positions.get),
         )
 
     def resolve_school(self, value: str) -> str | None:
@@ -198,15 +221,18 @@ class Retriever:
         query: str,
         chunk: ChildChunk,
         query_tokens: set[str],
+        *,
+        schools: list[str],
+        colleges: list[str],
+        query_years: set[str],
+        title_tokens: set[str],
     ) -> float:
         score = 0.0
-        schools = self._school_hits(query)
         if schools:
             if chunk.school and any(school in chunk.school or chunk.school in school for school in schools):
                 score += 0.55
             elif chunk.school:
                 score -= 0.20
-        colleges = self._college_hits(query)
         if colleges and chunk.college not in {"", "校级", "各院系所"}:
             chunk_core = _college_core(chunk.college)
             if any(
@@ -220,13 +246,16 @@ class Retriever:
                 score += 0.50
             else:
                 score -= 0.30
-        query_years = set(extract_years(query))
         if query_years:
             if query_years & set(chunk.year_terms) or any(year in chunk.text for year in query_years):
                 score += 0.16
-        title_tokens = set(tokenize(chunk.title))
         if title_tokens:
             score += 0.16 * len(query_tokens & title_tokens) / len(title_tokens)
+        # A question about "计划/名额/目录" is usually about a document whose
+        # title names that artifact, not the general policy notice.
+        score += 0.20 * sum(
+            1 for term in _TITLE_KEY_TERMS if term in query and term in chunk.title
+        )
         if "推荐" in query and ("推荐政策" in chunk.source or "推免" in chunk.text):
             score += 0.16
         if any(word in query for word in ("接收", "录取")) and "接收政策" in chunk.source:
@@ -258,10 +287,16 @@ class Retriever:
         top_k: int = 10,
         query_embedding: list[float] | None = None,
         one_per_source: bool = False,
+        school: str | None = None,
+        years: list[str] | None = None,
     ) -> list[RetrievalHit]:
         raw_bm25 = score_query(query, self.bm25)
         normalized_bm25 = minmax_normalize(raw_bm25)
         query_tokens = set(tokenize(query))
+        schools = self._school_hits(query)
+        colleges = self._college_hits(query)
+        query_years = set(extract_years(query))
+        year_filter = set(years) if years else None
         embedding_scores = [0.0] * len(self.chunks)
         has_embeddings = bool(query_embedding and self.embeddings)
         if has_embeddings:
@@ -272,7 +307,19 @@ class Retriever:
 
         hits: list[RetrievalHit] = []
         for index, chunk in enumerate(self.chunks):
-            heuristic = self._heuristic(query, chunk, query_tokens)
+            if school and chunk.school != school:
+                continue
+            if year_filter and not (year_filter & set(chunk.year_terms)):
+                continue
+            heuristic = self._heuristic(
+                query,
+                chunk,
+                query_tokens,
+                schools=schools,
+                colleges=colleges,
+                query_years=query_years,
+                title_tokens=self._title_tokens[index],
+            )
             if has_embeddings:
                 score = (
                     0.50 * normalized_bm25[index]
@@ -292,9 +339,45 @@ class Retriever:
                     heuristic_score=heuristic,
                 )
             )
+        preferred_schools = schools
         hits.sort(key=lambda hit: hit.score, reverse=True)
+        if preferred_schools:
+            school_hits = {
+                school: [hit for hit in hits if hit.chunk.school == school]
+                for school in preferred_schools
+            }
+            ordered_hits: list[RetrievalHit] = []
+            depth = max((len(school_hits[school]) for school in preferred_schools), default=0)
+            for offset in range(depth):
+                for school in preferred_schools:
+                    if offset < len(school_hits[school]):
+                        ordered_hits.append(school_hits[school][offset])
+            preferred_set = set(preferred_schools)
+            ordered_hits.extend(hit for hit in hits if hit.chunk.school not in preferred_set)
+            hits = ordered_hits
         if not one_per_source:
-            return hits[:top_k]
+            # Cap chunks from a single document so one long policy cannot
+            # occupy the whole context and hide the decisive passage.
+            diverse: list[RetrievalHit] = []
+            per_source: dict[str, int] = {}
+            for hit in hits:
+                source = hit.chunk.source
+                if per_source.get(source, 0) >= 2:
+                    continue
+                diverse.append(hit)
+                per_source[source] = per_source.get(source, 0) + 1
+                if len(diverse) >= top_k:
+                    break
+            if len(diverse) < top_k:
+                chosen = {id(hit) for hit in diverse}
+                for hit in hits:
+                    if id(hit) in chosen:
+                        continue
+                    diverse.append(hit)
+                    chosen.add(id(hit))
+                    if len(diverse) >= top_k:
+                        break
+            return diverse[:top_k]
 
         selected: list[RetrievalHit] = []
         seen_sources: set[str] = set()

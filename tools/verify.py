@@ -60,7 +60,7 @@ def main() -> int:
         )
         if "[1]" not in result.stdout or "（源文件：" not in result.stdout:
             raise SystemExit("verify failed: end-to-end answer has no readable citation")
-        if "[2]" in result.stdout:
+        if "得分 -" in result.stdout:
             raise SystemExit("verify failed: answer included an irrelevant negative-score citation")
 
         refusal = run(

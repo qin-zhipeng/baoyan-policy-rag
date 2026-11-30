@@ -3,6 +3,7 @@ from __future__ import annotations
 import re
 import xml.etree.ElementTree as ET
 import zipfile
+from html.parser import HTMLParser
 from pathlib import Path, PurePosixPath
 
 from .models import ParsedDocument, Section
@@ -109,7 +110,8 @@ def infer_source_metadata(source: str) -> tuple[str, str, str]:
             index
             for index in range(policy_index + 1, len(parts) - 1)
             if not re.search(r"(?:19|20)\d{2}届", parts[index])
-            and PurePosixPath(parts[index]).suffix.lower() not in {".pdf", ".docx", ".md"}
+            and PurePosixPath(parts[index]).suffix.lower()
+            not in {".pdf", ".docx", ".md", ".html", ".htm"}
         ),
         None,
     )
@@ -119,7 +121,7 @@ def infer_source_metadata(source: str) -> tuple[str, str, str]:
     school = parts[school_index]
     college = ""
     for part in parts[school_index + 1 :]:
-        if part.endswith((".pdf", ".docx", ".md")):
+        if part.endswith((".pdf", ".docx", ".md", ".html", ".htm")):
             break
         if part in {"推荐政策", "接收政策", "历年补充"}:
             continue
@@ -305,9 +307,12 @@ def extract_document_title(
     source: str,
     fallback: str | None = None,
     metadata_title: str = "",
+    prefer_metadata: bool = False,
 ) -> str:
     """Pick a policy-like title from body evidence before trusting metadata."""
     metadata_title = _strip_title_noise(metadata_title)
+    if prefer_metadata and metadata_title and _looks_like_title(metadata_title):
+        return _dedupe_title(metadata_title)[:120]
 
     first_text = "\n".join(section.text for section in sections[:4])
     compact_body = re.sub(r"\s+", "", first_text[:12000])
@@ -669,10 +674,224 @@ def parse_markdown(path: Path) -> tuple[list[Section], str, list[str]]:
     return sections, "markdown", []
 
 
+_HTML_HEADING_RE = re.compile(
+    r"^\s*(?:第[一二三四五六七八九十百0-9]+[章节部分篇]|[（(]?[一二三四五六七八九十百]+[）)、.．]|\d+[、.．])"
+)
+_HTML_SKIP_CLASSES = ("attach", "src", "footer", "header", "navigation", "sidebar")
+
+
+class _PolicyHTMLParser(HTMLParser):
+    """Extract policy prose from archived研招网 HTML pages."""
+
+    def __init__(self, strict: bool = True) -> None:
+        super().__init__(convert_charrefs=True)
+        self._strict = strict
+        self._content_tag: str | None = None
+        self._content_depth = 0
+        self._in_content = not strict
+        self._skip = 0
+        self._skip_div = 0
+        self._in_title = False
+        self._title_parts: list[str] = []
+        self._in_doc_title = False
+        self._doc_title_parts: list[str] = []
+        self._buf: list[str] = []
+        self._cell: list[str] | None = None
+        self._row: list[str] = []
+        self._parts: list[str] = []
+        self._heading = ""
+        self._level = 0
+        self._sections: list[Section] = []
+
+    @staticmethod
+    def _classes(attrs: list[tuple[str, str | None]]) -> str:
+        for name, value in attrs:
+            if name == "class" and value:
+                return value
+        return ""
+
+    @property
+    def metadata_title(self) -> str:
+        title = normalize_text("".join(self._title_parts))
+        if not title or len(title) > 160:
+            title = normalize_text("".join(self._doc_title_parts))
+        return title[:160]
+
+    def _flush_section(self) -> None:
+        text = normalize_text("\n".join(part for part in self._parts if part))
+        if text:
+            self._sections.append(
+                Section(
+                    text=text,
+                    heading=self._heading,
+                    heading_level=self._level,
+                    kind="section",
+                )
+            )
+        self._parts = []
+        self._heading = ""
+        self._level = 0
+
+    @staticmethod
+    def _looks_like_heading(text: str) -> bool:
+        return bool(
+            len(text) <= 60
+            and not text.endswith(("。", "；", ";", "！", "？", "，", ","))
+            and _HTML_HEADING_RE.match(text)
+        )
+
+    def _emit(self, text: str, level: int = 0) -> None:
+        text = normalize_text(text)
+        if not text:
+            return
+        if level or self._looks_like_heading(text):
+            self._flush_section()
+            self._heading = text
+            self._level = level or 1
+            self._parts.append(text)
+        else:
+            self._parts.append(text)
+
+    def _flush_buf(self, level: int = 0) -> None:
+        if not self._buf:
+            return
+        text = "".join(self._buf)
+        self._buf = []
+        if self._cell is not None:
+            self._cell.append(text)
+        else:
+            self._emit(text, level)
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        if tag in {"script", "style"}:
+            self._skip += 1
+            return
+        if self._skip:
+            return
+        if tag == "title":
+            self._in_title = True
+            return
+        classes = self._classes(attrs)
+        if not self._in_content:
+            if tag == "h1" and "doc-title" in classes:
+                self._in_doc_title = True
+            is_content = (
+                tag == "article" and "content" in classes
+            ) or (tag == "div" and "content" in classes.split())
+            if is_content:
+                self._content_tag = tag
+                self._content_depth = 1
+                self._in_content = True
+            return
+        if self._skip_div:
+            if tag == "div":
+                self._skip_div += 1
+            return
+        if tag == "div":
+            if any(marker in classes for marker in _HTML_SKIP_CLASSES):
+                self._skip_div = 1
+                return
+            if tag == self._content_tag:
+                self._content_depth += 1
+        if tag in {"h1", "h2", "h3", "h4"}:
+            self._flush_buf()
+            return
+        if tag in {"p", "br", "table", "blockquote", "li", "tr"}:
+            self._flush_buf()
+            if tag == "tr":
+                self._row = []
+            return
+        if tag in {"td", "th"}:
+            self._flush_buf()
+            self._cell = []
+            return
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag in {"script", "style"} and self._skip:
+            self._skip -= 1
+            return
+        if self._skip:
+            return
+        if tag == "title":
+            self._in_title = False
+            return
+        if tag == "h1" and self._in_doc_title:
+            self._in_doc_title = False
+        if self._skip_div:
+            if tag == "div":
+                self._skip_div -= 1
+            return
+        if not self._in_content:
+            return
+        if tag in {"h1", "h2", "h3", "h4"}:
+            self._flush_buf(int(tag[1]))
+            return
+        if tag == "p":
+            self._flush_buf()
+            return
+        if tag in {"td", "th"}:
+            self._flush_buf()
+            if self._cell is not None:
+                self._row.append(normalize_text("".join(self._cell)))
+                self._cell = None
+            return
+        if tag == "tr":
+            self._flush_buf()
+            if self._row:
+                self._emit(" | ".join(cell.strip() for cell in self._row))
+            self._row = []
+            return
+        if tag == "br":
+            self._flush_buf()
+            return
+        if tag == self._content_tag:
+            self._content_depth -= 1
+            if self._content_depth <= 0:
+                self._flush_buf()
+                self._flush_section()
+                self._in_content = False
+
+    def handle_data(self, data: str) -> None:
+        if self._skip or self._skip_div:
+            return
+        if self._in_title:
+            self._title_parts.append(data)
+            return
+        if self._in_doc_title:
+            self._doc_title_parts.append(data)
+            return
+        if self._in_content:
+            self._buf.append(data)
+
+    def sections(self) -> list[Section]:
+        self._flush_buf()
+        self._flush_section()
+        return self._sections
+
+
+def parse_html(path: Path) -> tuple[list[Section], str, list[str]]:
+    text = path.read_text(encoding="utf-8", errors="replace")
+    parser = _PolicyHTMLParser(strict=True)
+    parser.feed(text)
+    sections = parser.sections()
+    metadata_title = parser.metadata_title
+    if not sections:
+        parser = _PolicyHTMLParser(strict=False)
+        parser.feed(text)
+        sections = parser.sections()
+        metadata_title = metadata_title or parser.metadata_title
+    warnings: list[str] = []
+    if not sections:
+        warnings.append("HTML page contained no extractable prose")
+        raise ValueError("No extractable text")
+    return sections, "html", warnings, metadata_title
+
+
 def parse_file(path: Path, source: str, file_hash: str) -> ParsedDocument:
     extension = path.suffix.lower().lstrip(".")
     warnings: list[str] = []
     empty_pages = 0
+    metadata_title = ""
     try:
         if extension == "pdf":
             sections, parser, empty_pages, warnings = parse_pdf(path)
@@ -680,6 +899,8 @@ def parse_file(path: Path, source: str, file_hash: str) -> ParsedDocument:
             sections, parser, warnings = parse_docx(path)
         elif extension == "md":
             sections, parser, warnings = parse_markdown(path)
+        elif extension in {"html", "htm"}:
+            sections, parser, warnings, metadata_title = parse_html(path)
         else:
             raise ValueError(f"Unsupported extension: {extension}")
     except Exception as exc:
@@ -690,12 +911,27 @@ def parse_file(path: Path, source: str, file_hash: str) -> ParsedDocument:
             warnings.append("No extractable text; likely a scanned PDF")
         raise ValueError("No extractable text")
     school, college, policy_type = infer_source_metadata(source)
-    metadata_title = pdf_metadata_title(path, parser) if extension == "pdf" else ""
-    if extension == "docx":
+    if extension == "pdf":
+        metadata_title = pdf_metadata_title(path, parser)
+    elif extension == "docx":
         metadata_title = docx_metadata_title(path)
-    title = extract_document_title(sections, source, path.stem, metadata_title)
+    title = extract_document_title(
+        sections,
+        source,
+        path.stem,
+        metadata_title,
+        prefer_metadata=extension in {"html", "htm"},
+    )
+    if extension in {"html", "htm"} and school and school not in title:
+        # Archived pages often have a bare title such as "2027年推荐办法".
+        # Prefixing the school keeps citations and title-based ranking useful.
+        title = f"{school}{title}"[:120]
     if not school:
-        match = re.search(r"[\u3400-\u9fff]{2,20}(?:大学|学院|学校|研究院|科学院)", title)
+        # Prefer the university name over a longer "大学+学院" span so that
+        # "云岭大学计算机学院..." resolves to 云岭大学, not the college.
+        match = re.search(r"[\u3400-\u9fff]{2,20}(?:大学|学校)", title) or re.search(
+            r"[\u3400-\u9fff]{2,20}(?:学院|研究院|科学院)", title
+        )
         if match:
             school = match.group(0)
     return ParsedDocument(

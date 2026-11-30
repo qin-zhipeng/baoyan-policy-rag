@@ -125,13 +125,14 @@ th{font-weight:600;color:var(--muted);font-size:10.5px;letter-spacing:.06em;bord
 
   <h3>成果摘要（本机实测，2026-11）</h3>
   <div class="kpi-row">
-    <div class="kpi"><div class="v">120</div><div class="k">政策文件 · 111 份成功解析</div></div>
-    <div class="kpi"><div class="v">4,665</div><div class="k">子块（2,231 父块）</div></div>
+    <div class="kpi"><div class="v">11,423</div><div class="k">政策文件入库（11,312 份 HTML）</div></div>
+    <div class="kpi"><div class="v">54,509</div><div class="k">子块（95,791 父块）</div></div>
     <div class="kpi"><div class="v">1.00</div><div class="k">引用准确率（test 20 题）</div></div>
     <div class="kpi"><div class="v">0.56</div><div class="k">MRR（test 集）</div></div>
   </div>
   <p style="font-size:11px;color:var(--muted);margin-top:8px;">
-    语料为 2027 届真实院校政策文件，270 万字，入库耗时 61 秒，索引 20.6 MB。9 份未能解析的文件在报告中逐条列出（3 份扫描件、6 份损坏附件），不做静默跳过。
+    语料为 2027 届真实院校政策文件及历年补充，共 11,423 份、2,801 万字，全量入库耗时 198 秒，索引约 313 MB。9 份未能解析的文件在报告中逐条列出（3 份扫描件、6 份损坏附件），不做静默跳过。
+    全量语料上 test 20 题复测：Recall@5 0.88、MRR 0.37、要点覆盖 0.72、引用准确率 0.80、拒答准确率 0.95、忠实度 0.95（早期 120 文件基线为 1.00 / 0.56 / 0.96 / 1.00 / 1.00 / 0.95）。
   </p>
 
   <h3>交付物</h3>
@@ -166,8 +167,8 @@ th{font-weight:600;color:var(--muted);font-size:10.5px;letter-spacing:.06em;bord
       <rect x="92" y="6" width="5" height="74" rx="2" fill="#1e3a8a"/>
       <text x="12" y="34" font-size="10" fill="#94a3b8" letter-spacing="1">01</text>
       <text x="12" y="52" font-size="12.5" font-weight="700" fill="#0f172a">数据层</text>
-      <text x="110" y="33" font-size="12" fill="#1f2937">招生简章 · 推免办法 · 院系补充说明 · 历年录取政策</text>
-      <text x="110" y="55" font-size="11" fill="#475569">文件哈希增量入库：只重新处理变更文件，避免全量重跑</text>
+      <text x="110" y="33" font-size="12" fill="#1f2937">HTML 归档页 · 推免办法 · 院系补充说明 · 历年录取政策</text>
+      <text x="110" y="55" font-size="11" fill="#475569">文件哈希增量入库：只处理变更文件；全量 11,423 份耗时 198 秒</text>
     </g>
 
     <line x1="368" y1="80" x2="368" y2="92" stroke="#94a3b8" stroke-width="1" marker-end="url(#ar)"/>
@@ -177,8 +178,8 @@ th{font-weight:600;color:var(--muted);font-size:10.5px;letter-spacing:.06em;bord
       <rect x="92" y="94" width="5" height="74" rx="2" fill="#1e3a8a"/>
       <text x="12" y="122" font-size="10" fill="#94a3b8" letter-spacing="1">02</text>
       <text x="12" y="140" font-size="12.5" font-weight="700" fill="#0f172a">索引层</text>
-      <text x="110" y="121" font-size="12" fill="#1f2937">PDF 解析路由：文本层直提 / 扫描件 OCR / 混排混合路径</text>
-      <text x="110" y="143" font-size="11" fill="#475569">父子切片（子块 650 token、父块约 2000 token）→ Embedding → Qdrant</text>
+      <text x="110" y="121" font-size="12" fill="#1f2937">HTML 正文抽取 + PDF 文本层 + DOCX 标准库解析 + 扫描件识别</text>
+      <text x="110" y="143" font-size="11" fill="#475569">父子切片（400–700 字）→ 标题年份口径修正 → 自写 BM25 索引</text>
     </g>
 
     <line x1="368" y1="168" x2="368" y2="180" stroke="#94a3b8" stroke-width="1" marker-end="url(#ar)"/>
@@ -246,8 +247,8 @@ th{font-weight:600;color:var(--muted);font-size:10.5px;letter-spacing:.06em;bord
 
   <h3>入库链路的四个关键处理</h3>
   <div class="step"><div class="n">1</div><div class="t"><b>增量更新。</b>对每份文件记录内容哈希，只重新处理变更文件；同时保留旧版本，标注失效时间，避免新旧政策打架时无从判断。</div></div>
-  <div class="step"><div class="n">2</div><div class="t"><b>解析路由。</b>先判断 PDF 是否有文本层：有则直接抽取；无则走 OCR；图文混排则按页路由。解析失败的文件单独进异常队列，不静默丢弃。</div></div>
-  <div class="step"><div class="n">3</div><div class="t"><b>父子切片。</b>子块 650 token 用于精确召回，父块（约整章 2000 token）用于补全上下文。命中子块后回溯父块一起送入模型，解决「检索很准但上下文太碎」。</div></div>
+  <div class="step"><div class="n">2</div><div class="t"><b>解析路由。</b>HTML 取正文区、PDF 抽取文本层、DOCX 用标准库读取；无文本层的扫描件明确标注未解析。解析失败的文件单独进异常队列，不静默丢弃。</div></div>
+  <div class="step"><div class="n">3</div><div class="t"><b>父子切片。</b>子块 400–700 字用于精确召回，父块按章节保存以保留上下文。跨段合并减少碎块，引用可直接定位章节或页码。</div></div>
   <div class="step"><div class="n">4</div><div class="t"><b>元数据。</b>每个切片携带来源院校、文件类型、发布年份、有效期、章节路径，供检索时按条件过滤。</div></div>
 
   <h3>踩过的坑（真实语料）</h3>
@@ -255,7 +256,7 @@ th{font-weight:600;color:var(--muted);font-size:10.5px;letter-spacing:.06em;bord
     <tr><th style="width:34%">现象</th><th>处理</th></tr>
     <tr><td>附件文件名全是哈希，如 <span class="mono">附件_b9304216.docx</span>，看不出是什么文件</td><td>改从正文前几行提取标题，配合 DOCX heading、PDF 元数据、路径做多级回退；引用中保留源文件名供追溯</td></tr>
     <tr><td>6 份附件损坏（<span class="mono">BadZipFile</span> / <span class="mono">FileDataError</span>）</td><td>不进索引，但写入 <span class="mono">ingest_report.json</span> 与失败清单，附具体异常，不静默跳过</td></tr>
-    <tr><td>初版有 28.6% 的子块不足 400 字，检索命中了但上下文太碎</td><td>跨段、必要时跨页合并到 400–700 字，占比降到 1.07%</td></tr>
+    <tr><td>初版有 28.6% 的子块不足 400 字，检索命中了但上下文太碎</td><td>跨段合并到 400–700 字；全量语料仍有 12.2% 短页，保留原文不拼接假条款</td></tr>
   </table>
 
   <p style="font-size:11px;color:var(--muted);margin-top:14px;">
@@ -384,14 +385,14 @@ th{font-weight:600;color:var(--muted);font-size:10.5px;letter-spacing:.06em;bord
   <ul>
     <li><b>扫描件进不来</b>：3 份无文本层的录取名单 PDF 没有 OCR 能力，只能标注为未解析，招生名单类信息缺一块</li>
     <li><b>6 份损坏附件无法恢复</b>：只能记录异常并排除，说明语料清洗还得前置</li>
-    <li><b>标题抽取仍是启发式</b>：噪声文档偶尔取到相邻页的标题，已加年份一致性校验但未彻底解决</li>
+    <li><b>短页较多</b>：12.2% 的子块不足 400 字，多为「参照××办法执行」页面；保留原文，不伪造条款</li>
     <li><b>排序是短板</b>：test 集 MRR 只有 0.56，多跳与跨文档题的正确来源常排在第 3–5 位</li>
     <li><b>样本量小</b>：test 集 20 题，指标波动区间还不窄</li>
   </ul>
 
   <h3>下一步计划</h3>
   <div class="grid2">
-    <div class="box"><h4>短期</h4><ul><li>接入 OCR（可选的 pytesseract 路径），补扫描件</li><li>把年份一致性校验扩到院系名、政策类型</li></ul></div>
+    <div class="box"><h4>短期</h4><ul><li>接入 OCR，补上扫描件</li><li>把年份一致性校验扩到院系名、政策类型</li></ul></div>
     <div class="box"><h4>中期</h4><ul><li>开启 embedding 向量检索并实测（代码已留开关，未配模型）</li><li>黄金集扩到 100 题，按难度路由模型压成本</li></ul></div>
   </div>
 
@@ -408,9 +409,9 @@ th{font-weight:600;color:var(--muted);font-size:10.5px;letter-spacing:.06em;bord
 
   <h3>简历 / 个人陈述中的一句话版本</h3>
   <div class="note" style="font-size:12.5px;line-height:2;">
-    独立设计并实现保研政策智能问答系统：构建 120 份院校政策文件的知识库（111 份成功解析、4,665 个检索子块），
-    采用 BM25 与结构加权混合检索，答案逐句引用、可回溯到原文页与章节；建立 dev 26 题 / test 20 题分层评测体系，
-    test 集引用准确率 1.00、拒答准确率 1.00、忠实度 0.95、MRR 0.56。
+    独立设计并实现保研政策智能问答系统：把 11,423 份 2027 届政策原文（含 11,312 份 HTML）全量入库，
+    构建 54,509 个检索子块，采用 BM25 与结构加权混合检索、学校别名去歧义与同文件多样性截断，
+    答案逐句引用、可回溯到原文页与章节；建立 dev 26 题 / test 20 题分层评测体系，并做成双击即用的本地问答应用。
   </div>
 
   <h3>STAR 叙述骨架（3 分钟口述版）</h3>

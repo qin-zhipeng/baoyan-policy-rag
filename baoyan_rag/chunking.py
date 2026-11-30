@@ -191,7 +191,12 @@ def _group_units(units: list[_TextUnit]) -> list[list[_TextUnit]]:
 
 def make_child_chunks(document: ParsedDocument, doc_id: str) -> list[ChildChunk]:
     school = document.school or infer_school(document.source)
-    year_terms = extract_years(document.source + "\n" + document.title)
+    if document.extension in {"html", "htm"}:
+        # HTML filenames end with a publication date (2026-09-14) while the
+        # title carries the policy cohort (2027届). Prefer the cohort year.
+        year_terms = extract_years(document.title) or extract_years(document.source)
+    else:
+        year_terms = extract_years(document.source + "\n" + document.title)
     chunks: list[ChildChunk] = []
     for chunk_index, group in enumerate(_group_units(_document_units(document))):
         start = group[0]
