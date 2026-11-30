@@ -88,13 +88,15 @@ $env:BAOYAN_CORPUS_DIR = "D:\path\to\your\corpus"
 
 ## 本地版
 
-本地版使用 Python 标准库启动 Web 服务，默认只监听 `127.0.0.1:8765`：
+**双击仓库根目录的 `启动.bat`** 即可启动服务并自动打开浏览器。脚本会检查 `.venv`，启动默认监听 `127.0.0.1:8765` 的本地 Web 服务，然后打开 `http://127.0.0.1:8765/`。不要直接双击打开 `web/index.html`，页面必须通过本地 HTTP 服务访问。
+
+命令行方式（备选）：
 
 ```powershell
 .\.venv\Scripts\python.exe serve.py
 ```
 
-启动后打开 `http://127.0.0.1:8765/`。可以通过 `--port` 换端口，通过 `--index` 指定已构建的索引目录：
+可以通过 `--port` 换端口，通过 `--index` 指定已构建的索引目录：
 
 ```powershell
 .\.venv\Scripts\python.exe serve.py --port 8765 --index .\index
