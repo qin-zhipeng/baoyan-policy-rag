@@ -1,0 +1,5 @@
+PyMuPDF==1.26.7
+requests==2.34.2
+jieba==0.42.1
+pytest==9.2.0
+

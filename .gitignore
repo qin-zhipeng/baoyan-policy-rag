@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.env
+data/*
+!data/golden_dev.jsonl
+!data/golden_test.jsonl
+index/
+*.egg-info/
+build/
+dist/
+

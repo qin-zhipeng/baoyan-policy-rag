@@ -1,0 +1,94 @@
+{
+  "corpus_dir": "D:\\2027届最新保研政策（claude）",
+  "files_discovered": 120,
+  "files_parsed_this_run": 111,
+  "files_unchanged": 0,
+  "files_indexed": 111,
+  "files_without_usable_text": 9,
+  "files_scanned_or_empty": 3,
+  "files_hard_failed": 6,
+  "failures": [
+    {
+      "source": "历年补充/2024届录取名单/南昌大学/校级/【录取名单】南昌大学2024年推荐免试研究生（含直博生）拟录取名单.pdf",
+      "error": "No extractable text"
+    },
+    {
+      "source": "历年补充/2025届录取名单/湖南大学/校级/【录取名单】湖南大学2025年推荐免试研究生（含直博生）拟录取名单公示.pdf",
+      "error": "No extractable text"
+    },
+    {
+      "source": "历年补充/2026届录取名单/湖南大学/校级/【录取名单】湖南大学2026年推荐免试研究生拟录取名单公示.pdf",
+      "error": "No extractable text"
+    },
+    {
+      "source": "推荐政策/华北电力大学/校级/附件/附件_a48ca38e.docx",
+      "error": "BadZipFile: File is not a zip file"
+    },
+    {
+      "source": "推荐政策/华北电力大学/校级/附件/附件_c9c30d87.pdf",
+      "error": "FileDataError: Failed to open file 'D:\\\\2027届最新保研政策（claude）\\\\推荐政策\\\\华北电力大学\\\\校级\\\\附件\\\\附件_c9c30d87.pdf'."
+    },
+    {
+      "source": "推荐政策/广西大学/校级/附件/附件_38a5dc2e.docx",
+      "error": "BadZipFile: File is not a zip file"
+    },
+    {
+      "source": "推荐政策/广西大学/校级/附件/附件_5e4319ff.docx",
+      "error": "BadZipFile: File is not a zip file"
+    },
+    {
+      "source": "推荐政策/广西大学/校级/附件/附件_86089618.docx",
+      "error": "BadZipFile: File is not a zip file"
+    },
+    {
+      "source": "推荐政策/广西大学/校级/附件/附件_ddeaf310.docx",
+      "error": "BadZipFile: File is not a zip file"
+    }
+  ],
+  "scanned_or_empty": [
+    {
+      "source": "历年补充/2024届录取名单/南昌大学/校级/【录取名单】南昌大学2024年推荐免试研究生（含直博生）拟录取名单.pdf",
+      "error": "No extractable text"
+    },
+    {
+      "source": "历年补充/2025届录取名单/湖南大学/校级/【录取名单】湖南大学2025年推荐免试研究生（含直博生）拟录取名单公示.pdf",
+      "error": "No extractable text"
+    },
+    {
+      "source": "历年补充/2026届录取名单/湖南大学/校级/【录取名单】湖南大学2026年推荐免试研究生拟录取名单公示.pdf",
+      "error": "No extractable text"
+    }
+  ],
+  "extension_counts": {
+    "docx": 13,
+    "md": 2,
+    "pdf": 96
+  },
+  "parser_counts": {
+    "markdown": 2,
+    "pymupdf": 96,
+    "stdlib-docx": 13
+  },
+  "parents": 2231,
+  "children": 4665,
+  "extracted_characters": 2747698,
+  "children_under_400_chars": 50,
+  "children_over_700_chars": 0,
+  "title_year_conflicts": [
+    {
+      "source": "历年补充/2025届录取名单/南京农业大学/校级/【录取名单】南京农业大学2025年推荐免试研究生拟录取名单.pdf",
+      "title_before": "南京农业大学2024年推荐免试研究生拟录取名单",
+      "title_after": "南京农业大学2025年推荐免试研究生拟录取名单",
+      "filename_year": "2025",
+      "filename_years": [
+        "2025"
+      ],
+      "title_years": [
+        "2024"
+      ]
+    }
+  ],
+  "source_bytes": 112809307,
+  "elapsed_seconds": 56.882,
+  "embedding_status": "disabled"
+}

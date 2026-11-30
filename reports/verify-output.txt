@@ -1,0 +1,51 @@
+﻿$ D:\codex\baoyan-policy-rag\.venv\Scripts\python.exe -m pytest -q
+..........                                                               [100%]
+10 passed in 0.71s
+$ D:\codex\baoyan-policy-rag\.venv\Scripts\python.exe ingest.py --data C:\Users\qin\AppData\Local\Temp\baoyan-rag-verify-t8eykrvf\corpus --index C:\Users\qin\AppData\Local\Temp\baoyan-rag-verify-t8eykrvf\index --force
+{
+  "corpus_dir": "C:\\Users\\qin\\AppData\\Local\\Temp\\baoyan-rag-verify-t8eykrvf\\corpus",
+  "files_discovered": 3,
+  "files_parsed_this_run": 3,
+  "files_unchanged": 0,
+  "files_indexed": 3,
+  "files_without_usable_text": 0,
+  "files_scanned_or_empty": 0,
+  "files_hard_failed": 0,
+  "failures": [],
+  "scanned_or_empty": [],
+  "extension_counts": {
+    "docx": 1,
+    "md": 1,
+    "pdf": 1
+  },
+  "parser_counts": {
+    "markdown": 1,
+    "pymupdf": 1,
+    "stdlib-docx": 1
+  },
+  "parents": 8,
+  "children": 3,
+  "extracted_characters": 370,
+  "children_under_400_chars": 3,
+  "children_over_700_chars": 0,
+  "title_year_conflicts": [],
+  "source_bytes": 3325,
+  "elapsed_seconds": 0.388,
+  "embedding_status": "disabled"
+}
+$ D:\codex\baoyan-policy-rag\.venv\Scripts\python.exe ask.py --index C:\Users\qin\AppData\Local\Temp\baoyan-rag-verify-t8eykrvf\index --question 云岭大学英语六级和绩点要求是什么？ --top-k 3 --min-score 0 --offline
+问题：云岭大学英语六级和绩点要求是什么？
+模式：extractive
+
+答案：
+- 云岭大学2027年推免生遴选办法 一、基本条件 专业平均绩点不得低于3.20,全国大学英语六级成绩不得低于425分。 [1]
+
+引用来源：
+[1] 云岭大学 · 云岭大学2027年推免生遴选办法 · 第1节 · （源文件：policy_b.docx） | 得分 1.5957 | BM25 4.9452 | 启发式 0.5957
+$ D:\codex\baoyan-policy-rag\.venv\Scripts\python.exe ask.py --index C:\Users\qin\AppData\Local\Temp\baoyan-rag-verify-t8eykrvf\index --question 火星基地的招生名额是多少？ --top-k 3 --min-score 100 --offline
+问题：火星基地的招生名额是多少？
+模式：extractive
+
+答案：
+在现有语料中没有找到与“火星基地的招生名额是多少？”直接相关的依据。
+verify passed: pytest + examples ingest/ask
