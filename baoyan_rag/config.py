@@ -30,7 +30,7 @@ def env_bool(name: str, default: bool = False) -> bool:
     return value.strip().lower() in {"1", "true", "yes", "on"}
 
 
-@dataclass(slots=True)
+@dataclass
 class Settings:
     project_root: Path
     corpus_dir: Path

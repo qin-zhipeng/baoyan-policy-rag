@@ -8,7 +8,7 @@ from typing import Iterable
 from .text import tokenize
 
 
-@dataclass(slots=True)
+@dataclass
 class PreparedBM25:
     document_terms: list[dict[str, int]]
     document_lengths: list[int]

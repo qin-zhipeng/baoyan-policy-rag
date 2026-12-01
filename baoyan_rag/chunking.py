@@ -57,7 +57,7 @@ def _split_chars(text: str) -> list[str]:
     return [chunk for chunk in chunks if chunk]
 
 
-@dataclass(slots=True)
+@dataclass
 class _TextUnit:
     text: str
     parent_index: int

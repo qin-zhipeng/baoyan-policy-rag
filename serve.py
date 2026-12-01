@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import sys
 import time
@@ -403,17 +404,20 @@ def create_server(
     index_dir: Path = DEFAULT_INDEX_DIR,
     port: int = DEFAULT_PORT,
     settings: Settings | None = None,
+    host: str | None = None,
 ) -> AppHTTPServer:
-    return AppHTTPServer(("127.0.0.1", port), index_dir, settings)
+    bind_host = host or os.getenv("BAOYAN_HOST") or "127.0.0.1"
+    return AppHTTPServer((bind_host, port), index_dir, settings)
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Run the local policy RAG web app")
-    parser.add_argument("--port", type=int, default=DEFAULT_PORT)
+    parser.add_argument("--port", type=int, default=None)
     parser.add_argument("--index", type=Path, default=DEFAULT_INDEX_DIR)
     args = parser.parse_args()
+    port = args.port if args.port is not None else int(os.getenv("PORT", DEFAULT_PORT))
     try:
-        server = create_server(args.index, args.port)
+        server = create_server(args.index, port)
     except Exception as exc:
         print(f"serve failed: {type(exc).__name__}: {exc}", file=sys.stderr)
         return 1

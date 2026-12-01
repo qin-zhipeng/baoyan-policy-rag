@@ -4,7 +4,7 @@ from dataclasses import asdict, dataclass, field
 from typing import Any
 
 
-@dataclass(slots=True)
+@dataclass
 class Section:
     text: str
     heading: str = ""
@@ -17,7 +17,7 @@ class Section:
         return cls(**value)
 
 
-@dataclass(slots=True)
+@dataclass
 class ParsedDocument:
     source: str
     title: str
@@ -46,7 +46,7 @@ class ParsedDocument:
         return cls(**data)
 
 
-@dataclass(slots=True)
+@dataclass
 class ChildChunk:
     id: str
     doc_id: str
@@ -76,7 +76,7 @@ class ChildChunk:
         return cls(**data)
 
 
-@dataclass(slots=True)
+@dataclass
 class RetrievalHit:
     chunk: ChildChunk
     score: float

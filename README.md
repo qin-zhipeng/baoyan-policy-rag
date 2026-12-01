@@ -8,6 +8,7 @@
 - [架构](#架构)
 - [快速开始](#快速开始)
 - [本地版](#本地版)
+- [在线版](#在线版)
 - [配置](#配置)
 - [真实语料实测](#真实语料实测)
 - [评测结果](#评测结果)
@@ -104,7 +105,31 @@ $env:BAOYAN_CORPUS_DIR = "D:\path\to\your\corpus"
 
 模型配置写在服务端 `.env`（已 gitignore），浏览器不再接收或保存 API Key；`/api/meta` 只返回 `llm_ready` 布尔值。默认使用智谱 `glm-4-flash`（OpenAI 兼容端点 `https://open.bigmodel.cn/api/paas/v4`），环境变量里若同时存在 DeepSeek Key，程序会用各自匹配的 key/地址/模型，不会串用。没有配置 Key 或模型调用失败时自动返回“原文片段模式”的抽取式答案。索引和语料只在本机读取；开启大模型时，问题与命中片段会直接发送到所选模型厂商，不经过第三方中转。
 
-接口为 `GET /api/meta`、`POST /api/ask` 和 `GET /api/doc?source=...`（查看原文，严格校验路径在语料目录内）。请求体上限为 1MB。服务不会绑定 `0.0.0.0`。
+接口为 `GET /api/meta`、`POST /api/ask` 和 `GET /api/doc?source=...`（查看原文，严格校验路径在语料目录内）。请求体上限为 1MB。服务默认只绑定 `127.0.0.1`，云端通过 `BAOYAN_HOST=0.0.0.0` 覆盖。
+
+## 在线版
+
+**在线问答：** https://baoyan-d8gol3gogc3e5a65d.service.tcloudbase.com/policy/
+
+同一套索引与检索逻辑部署在腾讯云开发 CloudBase 的 HTTP 云函数 `baoyan-policy` 上，网关路径 `/policy`，与现有 `/`（agent-me）、`/tcm`（tcm-quiz）共存、互不影响。前端与 API 同源，浏览器无需配置任何密钥。
+
+实现要点：
+
+- 云函数是 Python 3.9 事件函数（`handler=index.main`），由 `deploy/index.py` 把 HTTP event 适配到本机的 `answer_question`；不重写检索逻辑，在线与本机答案一致。
+- 运行时只上传 `chunks.jsonl.gz`（14 MB）与 `bm25.json.gz`（11 MB）；ingest 产生的 documents / parent_chunks 不上传。索引约 54,509 块，常驻约 600 MB，函数内存配 2 GB、超时 120 秒。
+- 云函数不会执行 pip 安装，依赖随代码打包：`jieba` 放在 `deploy/vendor/`（纯 Python，剔除平台扩展）；HTTP 调用改用标准库 `urllib`，不需要 requests。
+- 密钥只放在服务端的 `deploy/runtime.env` / 函数环境变量里，`.env`、`runtime.env`、`cloudbaserc.json`、`vendor/`、`index/` 均已 gitignore。
+
+重新部署（在 PowerShell 中，避免 Git Bash 转义 `/policy`）：
+
+```powershell
+$envId = "baoyan-d8gol3gogc3e5a65d"
+.\.venv\Scripts\python.exe ingest.py --data "D:\2027届最新保研政策（claude）" --force
+# 同步运行时模块、压缩索引、vendor 依赖到 deploy/ 后：
+cloudbase --config-file deploy\cloudbaserc.json -e $envId fn deploy baoyan-policy --dir deploy --path /policy --force
+```
+
+已知限制：空闲后首次访问有约 20 秒冷启动（加载索引）；「查看原文」只在本地版可用（云端语料不上传）；云函数为体验版环境，资源到期时间以控制台为准。
 
 ## 配置
 

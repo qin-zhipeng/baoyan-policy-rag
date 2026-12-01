@@ -13,7 +13,7 @@ from .text import lexical_coverage, query_terms
 REFUSAL_TEXT = "无法从当前政策库中确认。"
 
 
-@dataclass(slots=True)
+@dataclass
 class AnswerResult:
     question: str
     answer: str

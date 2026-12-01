@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>保研政策助手 · 本地版</title>
+<title>保研政策助手 · 2027 推免政策库</title>
 <style>
 :root{
   --ink:#0f172a;--sub:#475569;--muted:#94a3b8;--line:#e6eaf0;--soft:#f6f8fb;
@@ -91,7 +91,7 @@ footer{margin-top:26px;text-align:center;font-size:12px;color:var(--muted);line-
 
 <header>
   <div class="wrap bar">
-    <div class="brand"><span class="dot"></span>保研政策助手<small>本地版 · 语料不出本机</small></div>
+    <div class="brand"><span class="dot"></span>保研政策助手<small>11,423 份政策 · 引用溯源</small></div>
     <div class="status" id="status">正在连接本地服务…</div>
   </div>
 </header>
@@ -138,7 +138,7 @@ footer{margin-top:26px;text-align:center;font-size:12px;color:var(--muted);line-
   </div>
 
   <footer>
-    数据来源：本机政策库 · 答案基于原文生成，涉及具体政策请以院校官方公告为准
+    数据来源：2027 届院校政策库 · 答案基于原文生成，涉及具体政策请以院校官方公告为准
   </footer>
 </main>
 
@@ -148,7 +148,8 @@ footer{margin-top:26px;text-align:center;font-size:12px;color:var(--muted);line-
   var askBtn = $('askBtn'), qEl = $('q');
   var schoolEl = $('school'), yearEl = $('year'), answerEl = $('answer'), statusEl = $('status');
   var lastAnswer = '';
-  var apiBase = location.origin;
+  // Work both at "/" (local) and under a gateway prefix such as "/policy/".
+  var apiBase = location.pathname.replace(/\/index\.html$/, '').replace(/\/$/, '');
   var corpusAvailable = false;
 
   function setStatus(t){ statusEl.innerHTML = t; }
@@ -198,7 +199,7 @@ footer{margin-top:26px;text-align:center;font-size:12px;color:var(--muted);line-
                    (c.page ? ' · '+esc(c.page) : '') +
                  '</span>' +
                  '<span class="cite-score">'+(c.score!=null?Number(c.score).toFixed(2):'')+'</span>' +
-                 (corpusAvailable && c.source ? '<a class="cite-src" href="/api/doc?source='+encodeURIComponent(c.source)+'" target="_blank" rel="noopener">原文↗</a>' : '') +
+                 (corpusAvailable && c.source ? '<a class="cite-src" href="'+apiBase+'/api/doc?source='+encodeURIComponent(c.source)+'" target="_blank" rel="noopener">原文↗</a>' : '') +
                '</div>' +
                '<div class="cite-text">'+esc(c.text||'')+'</div>' +
              '</div>';

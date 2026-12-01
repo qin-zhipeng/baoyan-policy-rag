@@ -13,7 +13,7 @@ from .llm import LLMError, chat_completion, parse_json_object
 from .retrieval import Retriever, citation_locator
 
 
-@dataclass(slots=True)
+@dataclass
 class GoldenItem:
     id: str
     question: str

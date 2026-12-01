@@ -8,6 +8,14 @@ data/*
 !data/golden_test.jsonl
 index/
 index-*/
+deploy/.env
+deploy/runtime.env
+deploy/cloudbaserc.json
+deploy/index/
+deploy/vendor/
+deploy/baoyan_rag/
+deploy/web/
+deploy/serve.py
 *.egg-info/
 build/
 dist/

@@ -135,11 +135,18 @@ class Retriever:
         from .index_store import load_bm25
 
         chunks_path = index_dir / "chunks.jsonl"
+        if not chunks_path.exists():
+            chunks_path = index_dir / "chunks.jsonl.gz"
         bm25_path = index_dir / "bm25.json.gz"
         if not chunks_path.exists() or not bm25_path.exists():
             raise FileNotFoundError(f"Index is incomplete in {index_dir}; run ingest.py first")
+        opener = (
+            gzip.open(chunks_path, "rt", encoding="utf-8")
+            if chunks_path.suffix == ".gz"
+            else chunks_path.open("r", encoding="utf-8")
+        )
         chunks: list[ChildChunk] = []
-        with chunks_path.open("r", encoding="utf-8") as handle:
+        with opener as handle:
             for line in handle:
                 if line.strip():
                     chunks.append(ChildChunk.from_dict(json.loads(line)))
@@ -275,7 +282,7 @@ class Retriever:
 
     @staticmethod
     def _cosine(left: list[float], right: list[float]) -> float:
-        dot = sum(a * b for a, b in zip(left, right, strict=False))
+        dot = sum(a * b for a, b in zip(left, right))
         left_norm = math.sqrt(sum(value * value for value in left))
         right_norm = math.sqrt(sum(value * value for value in right))
         return dot / (left_norm * right_norm) if left_norm and right_norm else 0.0

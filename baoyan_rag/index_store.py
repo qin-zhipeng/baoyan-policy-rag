@@ -131,7 +131,7 @@ def load_bm25(path: Path) -> tuple[PreparedBM25, list[str]]:
     prepared = PreparedBM25(
         document_terms=document_terms,
         document_lengths=payload["document_lengths"],
-        document_frequency=dict(zip(vocabulary, frequencies, strict=True)),
+        document_frequency=dict(zip(vocabulary, frequencies)),
         average_length=payload["average_length"],
         total_documents=len(document_terms),
     )
